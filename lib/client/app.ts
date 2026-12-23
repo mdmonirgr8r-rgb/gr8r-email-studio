@@ -3,7 +3,7 @@ import { createStore } from './store';
 import type { Plan } from '@/lib/plans';
 export interface Account { id: string; email: string; name: string; plan: Plan; createdAt: string; planUntil: string | null; billing: boolean; testing?: boolean; canTest?: boolean }
 export interface Toast { id: number; text: string; tone: 'ok' | 'bad' | 'plain'; action?: { label: string; href?: string; run?: () => void } }
-export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, toasts: [] as Toast[], drawer: false, /** The New email dialog. */ creating: false });
+export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, /** A test site where one click opens a Pro account. */ demo: false, /** Work is kept in the memory of a test server and can disappear. */ temporary: false, toasts: [] as Toast[], drawer: false, /** The New email dialog. */ creating: false });
 export const local = createStore({ emailRows: false, /** Someone who closed Getting started does not need it again. */ guideOff: false, /** When notifications were last looked at. */ seen: 0 }, { key: 'gr8r.email.local', keys: ['emailRows', 'guideOff', 'seen'] });
 
 let n = 0;
@@ -16,4 +16,6 @@ export async function api<T = Record<string, unknown>>(path: string, method = 'G
 }
 /** Show the server's own message, with the step that resolves it. */
 export function fail(e: unknown) { const x = e instanceof ApiError ? e : null; toast(x?.message ?? (e instanceof Error ? e.message : 'That did not work.'), 'bad', x?.code === 'upgrade' ? { label: 'See Pro', href: '/pro' } : x?.code === 'signin' ? { label: 'Sign in', href: '/signin' } : undefined); }
-export async function boot() { try { const s = await api<{ user: Account | null; storage?: boolean }>('state'); app.set({ user: s.user, storage: s.storage !== false, ready: true }); } catch (e) { app.set({ ready: true }); fail(e); } }
+export async function boot() { try { const s = await api<{ user: Account | null; storage?: boolean; demo?: boolean; temporary?: boolean }>('state'); app.set({ user: s.user, storage: s.storage !== false, demo: !!s.demo, temporary: !!s.temporary, ready: true }); } catch (e) { app.set({ ready: true }); fail(e); } }
+/** Opens a demo account with every Pro feature. No email and no password. */
+export async function openDemo(): Promise<boolean> { try { await api('auth/demo', 'POST', {}); await boot(); toast('Demo is open. Every Pro feature is on.'); return true; } catch (e) { fail(e); return false; } }

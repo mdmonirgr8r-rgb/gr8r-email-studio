@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { HttpError } from './http';
+import { testStage } from './testing';
 
 type Row = Record<string, unknown>;
 export interface Db { q<T = Row>(sql: string, params?: unknown[]): Promise<T[]>; tx<T>(fn: (q: Db['q']) => Promise<T>): Promise<T>; exec(sql: string): Promise<void> }
@@ -10,8 +11,10 @@ export interface Db { q<T = Row>(sql: string, params?: unknown[]): Promise<T[]>;
 /**
  * Where accounts and their work are kept. 'missing' is a hosted server without DATABASE_URL. Its own disk is private to one instance and is thrown away
  * with it, so nothing is written there: a refused save can be repeated, a save that disappears later cannot.
+ * 'demo' is the one exception: a private test site (GR8R_STAGE=staging, never production) may run without a database. It keeps work in memory, says so on every
+ * page, and takes no real accounts.
  */
-export const storageMode = (): 'postgres' | 'local' | 'missing' => (process.env.DATABASE_URL ? 'postgres' : process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY ? 'missing' : 'local');
+export const storageMode = (): 'postgres' | 'local' | 'missing' | 'demo' => (process.env.DATABASE_URL ? 'postgres' : process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY ? (testStage() === 'staging' ? 'demo' : 'missing') : 'local');
 export const NO_STORAGE = 'This server has no database, so nothing can be saved in an account here. The site owner has to set DATABASE_URL. Work you do now stays in this browser.';
 async function connect(): Promise<Db> {
   if (storageMode() === 'missing') throw new HttpError(503, NO_STORAGE, 'storage');
@@ -26,9 +29,9 @@ async function connect(): Promise<Db> {
     };
   }
   const { PGlite } = await import('@electric-sql/pglite');
-  const dir = process.env.GR8R_DATA ?? join(process.cwd(), '.data');
-  mkdirSync(dir, { recursive: true });
-  const pg = await PGlite.create(join(dir, 'pg'));
+  const demo = storageMode() === 'demo', dir = process.env.GR8R_DATA ?? join(process.cwd(), '.data');
+  if (!demo) mkdirSync(dir, { recursive: true });
+  const pg = demo ? await PGlite.create() : await PGlite.create(join(dir, 'pg'));
   return {
     q: async <T,>(s: string, p: unknown[] = []) => (await pg.query<T>(s, p as never[])).rows,
     exec: async (s) => { await pg.exec(s); },

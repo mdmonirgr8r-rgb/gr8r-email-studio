@@ -63,7 +63,7 @@ const LOCAL = 'gr8r.email.drafts';
 export const drafts = (): Design[] => { try { return JSON.parse(localStorage.getItem(LOCAL) ?? '[]'); } catch { return []; } };
 export const putDraft = (d: Design) => { const l = [{ ...d, updatedAt: new Date().toISOString(), subject: d.doc.subject, local: true }, ...drafts().filter((x) => x.id !== d.id)]; try { localStorage.setItem(LOCAL, JSON.stringify(l.slice(0, 30))); return true; } catch { return false; } };
 export const dropDraft = (id: string) => { try { localStorage.setItem(LOCAL, JSON.stringify(drafts().filter((x) => x.id !== id))); } catch { /* nothing stored */ } };
-let timer: ReturnType<typeof setTimeout> | undefined, keeping: ReturnType<typeof setTimeout> | undefined, running: Promise<boolean> | null = null, wait = 4000;
+let timer: ReturnType<typeof setTimeout> | undefined, keeping: ReturnType<typeof setTimeout> | undefined, running: Promise<boolean> | null = null, wait = 4000, again = false;
 /** Why a save failed, and whether trying again can help. */
 export interface SaveError { code: string; message: string; /** The email is gone, or belongs to another account, so this address can never take the changes. */ gone: boolean; /** The copy in this browser. */ kept: boolean }
 const SAY: Record<string, string> = { offline: 'You are offline. The changes are kept in this browser and go out when the connection is back.', missing: 'This email no longer exists on the server. Nothing you see here is lost: save it as a new email.', conflict: 'This email was changed in another tab or by someone else. Save yours as a new email, or load the other version.', signin: 'You are signed out. Sign in again in another tab, then press Retry.', storage: 'The server cannot store emails right now.' };
@@ -82,7 +82,7 @@ export async function saveNow(label?: string): Promise<boolean> {
       ed.set((x) => ({ design: x.design?.id === before ? { ...x.design, id, fresh: undefined, doc, rev: r.rev, updatedAt: r.updatedAt, ...(d.fresh ? { createdAt: (r as Design).createdAt } : {}) } : x.design, status: x.doc === doc && x.design?.name === d.name ? 'saved' : 'dirty', error: null }));
       if (d.fresh) { history.replaceState(null, '', `/editor/${id}`); void dropWork(before); dispatchEvent(new CustomEvent('em-created', { detail: { from: before, to: id } })); } if (ed.get().status === 'dirty') later(); else { clearTimeout(keeping); void dropWork(id); } return true;
     } catch (e) {
-      const x = e instanceof ApiError ? e : new ApiError(0, (e as Error).message, 'error'), gone = x.code === 'missing' || x.code === 'conflict'; ed.set({ status: 'error', error: { code: x.code, message: SAY[x.code] ?? x.message, gone, kept: true } }); await keep(x.code);
+      const x = e instanceof ApiError ? e : new ApiError(0, (e as Error).message, 'error'), gone = x.code === 'missing' || x.code === 'conflict'; /* A test server that started again has lost this email. The browser still has all of it, so it is made again. */ if (x.code === 'missing' && app.get().temporary && !again) { again = true; try { await saveAsNew(); return true; } catch { /* the banner explains it */ } finally { again = false; } } ed.set({ status: 'error', error: { code: x.code, message: SAY[x.code] ?? x.message, gone, kept: true } }); await keep(x.code);
       if (!gone && (x.status === 0 || x.status === 429 || x.status >= 500)) { timer = setTimeout(() => void saveNow(), wait); wait = Math.min(60_000, wait * 2); } return false;
     }
   })(); running = run; try { return await run; } finally { running = null; }

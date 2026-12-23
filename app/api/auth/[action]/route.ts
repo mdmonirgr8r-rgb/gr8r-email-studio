@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { body, HttpError, ip, json, limit, route } from '@/lib/server/http';
-import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireUser, startSession, userCols, type User } from '@/lib/server/auth';
-import { q } from '@/lib/server/db';
-import { demoAccount, isDemoPassword, testStage } from '@/lib/server/testing';
+import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
+import { NO_STORAGE, q, storageMode } from '@/lib/server/db';
+import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/testing';
 type C = { params: Promise<{ action: string }> };
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(8, 'Use at least 8 characters').max(200), name = z.string().trim().min(1, 'Enter your name').max(80);
 export const GET = route<C>(async (_r, { params }) => { if ((await params).action !== 'me') throw new HttpError(404, 'Not found.'); const u = await currentUser(); return json({ user: u && publicUser(u) }); });
@@ -10,7 +10,8 @@ export const POST = route<C>(async (req, { params }) => {
   switch ((await params).action) {
     case 'register': {
       limit(`reg:${ip(req)}`, 10, 3600e3);
-      const b = await body(req, z.object({ email, password, name })); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
+      if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
+      const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS)) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
       if (!u) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
@@ -27,6 +28,8 @@ export const POST = route<C>(async (req, { params }) => {
       if (blocked(u)) throw new HttpError(403, 'This password was made for testing. Change it in the test environment before you use the account here.', 'temporary');
       await startSession(u.id, !!demo && b.email === demo.email && !!u.temp_pass); return json({ user: publicUser(entitle(u)) });
     }
+    /* Everything open, without an email or a password. Only a test server answers. */
+    case 'demo': { if (!testStage()) throw new HttpError(404, 'Not found.'); limit(`demo:${ip(req)}`, 30, 3600e3); const now = await currentUser(); return json({ user: publicUser(now?.plan === 'pro' ? now : await startGuest()) }); }
     case 'logout': await endSession(); return json({ ok: true });
     case 'profile': { const u = await requireUser(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
     /* Marks the signed in account as the owner's test account. Only a server on this computer answers. */

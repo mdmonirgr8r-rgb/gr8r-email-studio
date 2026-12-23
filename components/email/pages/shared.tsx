@@ -6,6 +6,7 @@ import { api, app, fail } from '@/lib/client/app';
 import { create, drafts, ed, type DesignMeta } from '@/lib/client/email';
 import { TEMPLATE_META, preview, type TemplateMeta } from '@/lib/email/templates/meta';
 import type { EmailDoc } from '@/lib/email/schema';
+import { DemoButton } from '../../demo';
 import { I } from '../../ui';
 import { library, openLibrary, toggleFavorite } from '@/lib/client/email-library';
 import { EmailCanvas } from '../canvas';
@@ -34,4 +35,4 @@ export function TemplateCard({ t, onOpen, onDetails, small }: { t: TemplateMeta;
     <div className="em-acts absolute inset-x-2 flex gap-1.5">{locked ? <Link href="/pro" className={`${chip} bg-accent-strong text-white hover:bg-accent-press`}>Unlock</Link> : <button className={`${chip} bg-accent-strong text-white hover:bg-accent-press`} disabled={!!busy} aria-label={`Use ${t.name}`} onClick={() => start({ template: t.id })}>{busy ? 'Opening' : 'Use'}</button>}<button className={`${chip} bg-white text-[#18181b] shadow-chip hover:bg-[#f3f3f4]`} aria-label={`Details of ${t.name}`} onClick={onDetails ?? onOpen}>Details</button></div>
     <div className={`mt-2 ${small ? 'h-9' : 'h-10'}`}><p className="truncate text-sm font-medium" title={t.name}>{t.name}</p><p className="flex items-center gap-2 text-xs text-muted"><span className="truncate">{t.category}</span>{!t.pro && <span className="ml-auto shrink-0">Free</span>}</p></div></article>;
 }
-export const SignIn = ({ children }: { children: ReactNode }) => <div className="rounded-lg border border-line bg-raised p-6"><p className="max-w-[60ch] text-sm">{children}</p><Link href="/signin" className="btn btn-dark mt-4">Sign in</Link></div>;
+export const SignIn = ({ children }: { children: ReactNode }) => <div className="rounded-lg border border-line bg-raised p-6"><p className="max-w-[60ch] text-sm">{children}</p><div className="mt-4 flex flex-wrap gap-2"><DemoButton /><Link href="/signin" className="btn btn-line">Sign in</Link></div></div>;

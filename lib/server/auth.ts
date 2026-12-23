@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { q } from './db';
 import { HttpError } from './http';
 import { LIMITS, type Plan } from '../plans';
-import { demoAccount, demoToken, demoTokenEnd, hasTestPro, testStage } from './testing';
+import { demoAccount, demoToken, demoTokenEnd, guestOf, guestToken, GUESTS, hasTestPro, testStage } from './testing';
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
 const COOKIE = 'gr8r_email_session', DAYS = 30;
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -23,14 +23,17 @@ export async function startSession(userId: string, demo = false) {
   await q('delete from sessions where expires_at < now()');
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: PUBLIC_URL.startsWith('https'), path: '/', expires });
 }
+/** Makes the account of a demo visitor, or brings it back after the test database was emptied. Its password is random and known to nobody. */
+async function putGuest(id: string, token: string, end: Date) { await q('insert into users (id,email,name,pass,temp_pass) values ($1,$2,$3,$4,true) on conflict do nothing', [id, `${id}${GUESTS}`, 'Demo', await hashPassword(randomBytes(24).toString('hex'))]); await q('insert into sessions select $1, id, $3 from users where id = $2 on conflict do nothing', [sha(token), id, end]); }
+export async function startGuest(): Promise<User> { const { id, token } = guestToken(DAYS), end = guestOf(token)!.end; await putGuest(id, token, end); (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: PUBLIC_URL.startsWith('https'), path: '/', expires: end }); const [u] = await q<User>(`select ${userCols()} from users where id = $1`, [id]); return entitle(u); }
 export async function endSession() { const c = await cookies(), t = c.get(COOKIE)?.value; if (t) await q('delete from sessions where token_hash = $1', [sha(t)]); c.delete(COOKIE); }
 /** Makes the demo account when it is missing. One whose password was changed is left alone. */
 export async function putDemo() { const d = demoAccount(); if (d && !(await q('select 1 from users where email = $1 and not temp_pass', [d.email])).length) await q('insert into users (email,name,pass,temp_pass) values ($1,$2,$3,true) on conflict (email) do update set pass = excluded.pass where users.temp_pass', [d.email, 'Demo Pro', await hashPassword(d.password)]); }
 /** Brings a signed demo login back after the test database was emptied. */
-async function revive(token: string) { const end = demoTokenEnd(token); if (!end) return false; await putDemo(); return (await q('insert into sessions select $1, id, $3 from users where email = $2 and temp_pass on conflict do nothing returning user_id', [sha(token), demoAccount()!.email, end])).length > 0; }
+async function revive(token: string) { const guest = guestOf(token); if (guest) { await putGuest(guest.id, token, guest.end); return true; } const end = demoTokenEnd(token); if (!end) return false; await putDemo(); return (await q('insert into sessions select $1, id, $3 from users where email = $2 and temp_pass on conflict do nothing returning user_id', [sha(token), demoAccount()!.email, end])).length > 0; }
 export async function currentUser(): Promise<User | null> {
   const t = (await cookies()).get(COOKIE)?.value; if (!t) return null;
-  const find = () => q<User>(`select ${userCols('u')} from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [sha(t)]); let [u] = await find(); if (!u && t.startsWith('demo.')) { await revive(t); [u] = await find(); }
+  const find = () => q<User>(`select ${userCols('u')} from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [sha(t)]); let [u] = await find(); if (!u && /^(demo|guest)\./.test(t)) { await revive(t); [u] = await find(); }
   return u && !blocked(u) ? entitle(u) : null;
 }
 export async function requireUser() { const u = await currentUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }

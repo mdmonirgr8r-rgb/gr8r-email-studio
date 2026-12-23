@@ -10,14 +10,16 @@ import { Drawer, Rail } from './rail';
 import { TopBar } from './top-bar';
 /** Browser mode, said once and in plain words. Nothing pretends to be saved in an account while it is on. */
 const BrowserMode = () => <p role="alert" className="flex shrink-0 items-center gap-2 border-b border-note-line bg-note px-4 py-1.5 text-xs text-note-ink md:h-7 md:py-0"><I n="alert-triangle" size={14} /><span className="md:truncate"><b className="font-semibold">Browser mode.</b> This server has no database, so accounts are off. Emails you make stay in this browser and are gone if you clear its data.</span></p>;
+/** A test site without a database. Everything works, and nothing is promised to last. */
+const DemoMode = () => <p role="status" className="flex shrink-0 items-center gap-2 border-b border-line bg-raised px-4 py-1.5 text-xs text-soft md:h-7 md:py-0"><I n="info" size={14} /><span className="md:truncate"><b className="font-semibold">Demo mode.</b> This test site has no database yet, so saved work is temporary and can disappear. Export what you want to keep.</span></p>;
 /** Lists use the width of the window. Pages made of text and forms stay narrow enough to read. */
 const WIDE = /^\/($|emails|templates|assets|collections|blocks|editor|signin)/;
 /** One frame for the whole application: a bar at the top and a rail at the side. The editor brings its own bar and rail and takes the full window. */
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { boot(); }, []); useApplyTheme();
-  const path = usePathname(), full = isEditor(path), storage = app.use((s) => s.storage);
-  return <div className={`flex flex-col ${full ? 'h-dvh' : 'min-h-dvh'}`} style={{ '--top': storage ? '48px' : '76px' } as never}><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-accent-strong focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
-    {full ? !storage && <BrowserMode /> : <div className="sticky top-0 z-40"><TopBar />{!storage && <BrowserMode />}</div>}
+  const path = usePathname(), full = isEditor(path), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), notice = !storage ? <BrowserMode /> : temporary ? <DemoMode /> : null;
+  return <div className={`flex flex-col ${full ? 'h-dvh' : 'min-h-dvh'}`} style={{ '--top': notice ? '76px' : '48px' } as never}><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-accent-strong focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
+    {full ? notice : <div className="sticky top-0 z-40"><TopBar />{notice}</div>}
     <div className="flex min-h-0 flex-1">{!full && <Suspense fallback={<span className="hidden w-[52px] shrink-0 border-r border-line md:block" />}><Rail /></Suspense>}<main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${full ? 'flex min-h-0 flex-col' : ''}`}>{full ? children : <div className={`w-full px-4 pt-5 pb-20 sm:px-6 lg:px-8 ${WIDE.test(path) ? 'max-w-[1680px]' : 'max-w-[1120px]'}`}>{children}</div>}</main></div>
     <Drawer /><NewEmail /><Toasts /></div>;
 }

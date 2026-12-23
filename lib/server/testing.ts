@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 /**
  * Pro for testing. The owner and a demo account can use every paid feature while the product is built.
  * It works on a developer's computer and on a private staging site that says so with GR8R_STAGE=staging.
@@ -16,5 +16,14 @@ export const isDemoPassword = (p: string) => { const d = demoAccount(), h = (s: 
 const sign = (end: string) => createHmac('sha256', demoAccount()!.password).update(`demo-login:${end}`).digest('base64url');
 export const demoToken = (days: number) => { const end = String(Date.now() + days * 864e5); return `demo.${end}.${sign(end)}`; };
 export function demoTokenEnd(t: string): Date | null { const m = /^demo\.(\d{13})\.([\w-]{43})$/.exec(t); if (!m || !demoAccount() || +m[1] < Date.now()) return null; return timingSafeEqual(Buffer.from(sign(m[1])), Buffer.from(m[2])) ? new Date(+m[1]) : null; }
+/**
+ * One click demo, without an email or a password. Each visitor gets an account of their own, so nobody sees the work or the saved keys of somebody else.
+ * The login carries the id of that account and a signature, so any test server can bring the account back. It exists only where testStage() says so.
+ */
+export const GUESTS = '@demo.gr8r.invalid';
+const g = globalThis as unknown as { __gr8rGuestKey?: string }, guestKey = () => process.env.CREDENTIALS_KEY || process.env.DEMO_PRO_PASSWORD || (g.__gr8rGuestKey ??= randomBytes(32).toString('hex'));
+const mark = (body: string) => createHmac('sha256', guestKey()).update(`demo-guest:${body}`).digest('base64url');
+export function guestToken(days: number) { const id = randomUUID(), body = `${Date.now() + days * 864e5}.${id}`; return { id, token: `guest.${body}.${mark(body)}` }; }
+export function guestOf(t: string): { id: string; end: Date } | null { const m = /^guest\.((\d{13})\.([\da-f-]{36}))\.([\w-]{43})$/.exec(t); if (!m || !testStage() || +m[2] < Date.now()) return null; return timingSafeEqual(Buffer.from(mark(m[1])), Buffer.from(m[4])) ? { id: m[3], end: new Date(+m[2]) } : null; }
 /** `granted` is a row in test_access, which only a local server writes. */
-export const hasTestPro = (u: { email: string; granted?: boolean }) => !!testStage() && (!!u.granted || u.email === mail(process.env.OWNER_EMAIL) || u.email === demoAccount()?.email);
+export const hasTestPro = (u: { email: string; granted?: boolean }) => !!testStage() && (!!u.granted || u.email.endsWith(GUESTS) || u.email === mail(process.env.OWNER_EMAIL) || u.email === demoAccount()?.email);

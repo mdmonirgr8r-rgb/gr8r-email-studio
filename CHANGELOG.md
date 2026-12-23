@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Open demo: every Pro feature with one click, without an email or a password, also before there is a database. Test sites only.
 * New application frame: a bar with the main places, search, notifications and account, and a rail of Gr8r icons. Light by default, with Dark and System for the whole application.
 * Home is a workspace: recent emails with search, order and list view, folders, collections and a short row of templates. The banner is gone.
 * New email is one dialog with eleven ways to begin.
