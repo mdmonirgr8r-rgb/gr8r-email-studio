@@ -1,5 +1,7 @@
 import { contrast, darkOf, luma, paint, safeUrl, visible, type EmailDoc } from './schema';
 import { buttonOf, colWidth, secBg, typeOf } from './look';
+import { report } from './compat';
+import { needsPicture, personal } from './effects';
 import { words } from './sanitize';
 import { KNOWN_TAGS, PLATFORM_NAMES, TAG, translate, type Platform } from './tags';
 /** A text of ours that still stands in the email and claims something. Found on the server, which knows all templates. */
@@ -22,7 +24,7 @@ export function validate(d: EmailDoc, o: { bytes?: number; platform?: Platform; 
   for (const s of d.sections) {
     if (s.when && !known.has(s.when.tag)) tags.add(s.when.tag); if (s.stack === 'keep' && s.cols.length > 2 && s.cols.some((c, i) => colWidth({ ...d.theme, width: 375 }, s, i) < 80 && c.blocks.some((b) => b.type === 'text' && words(b.html).length > 60))) add('warn', `"${s.name || 'A section'}" keeps ${s.cols.length} columns on phones and the text gets very narrow.`, 'Set On phones to Stack.', s.id);
     s.cols.forEach((c, ci) => { const under = c.bg || secBg(s) || 'canvas'; if (!c.blocks.length) add('warn', s.cols.length > 1 ? `Column ${ci + 1} of ${s.name ? `“${s.name}”` : 'a section'} is empty.` : `${s.name ? `“${s.name}”` : 'A section'} is empty.`, 'Add a block or remove it. Readers see a gap.', c.id); for (const b of c.blocks) {
-      if (b.blend) add('warn', 'Gmail and Outlook ignore blend modes.', 'The block shows with normal colors there. Check that it still reads well.', b.id); if (b.op !== undefined && b.op < 1) add('tip', 'Outlook on Windows ignores opacity.', 'It shows the block at full strength there.', b.id); if (('shadow' in b && b.shadow) || ('grad' in b && b.grad)) flat = true; if (b.bg && b.mar && (b.mar[1] || b.mar[3])) add('tip', 'Side margins do nothing on a block with a background.', 'Put it in a column card instead.', b.id); if (b.type === 'mjml') { scan(b.code, b.id); chars += 60; if (!b.code.trim()) add('warn', 'A custom MJML block is empty.', undefined, b.id); }
+      if (b.blend) add('warn', 'Gmail and Outlook ignore blend modes.', 'The block shows with normal colors there. Check that it still reads well.', b.id); if (b.op !== undefined && b.op < 1) add('tip', 'Outlook on Windows ignores opacity.', 'It shows the block at full strength there.', b.id); if (('shadow' in b && b.shadow) || ('grad' in b && b.grad) || b.bgrad || b.fx?.some((e) => e.t === 'drop' && !e.off)) flat = true; if (b.bg && b.mar && (b.mar[1] || b.mar[3])) add('tip', 'Side margins do nothing on a block with a background.', 'Put it in a column card instead.', b.id); if (b.type === 'mjml') { scan(b.code, b.id); chars += 60; if (!b.code.trim()) add('warn', 'A custom MJML block is empty.', undefined, b.id); }
       if ('html' in b) { scan(b.html, b.id); chars += words(b.html).length; if (!words(b.html) && b.type !== 'html') add('tip', `A ${b.type === 'heading' ? 'heading' : 'paragraph'} is empty.`, 'Write something or delete it.', b.id); }
       if (b.type === 'table') b.rows.flat().forEach((x) => { scan(x, b.id); chars += x.length; });
       if (b.type === 'heading' && (b.level ?? 1) === 1) h1++;
@@ -34,6 +36,9 @@ export function validate(d: EmailDoc, o: { bytes?: number; platform?: Platform; 
     } if (s.cols.length > 1 && colWidth(d.theme, s, ci) < 60) add('warn', `Column ${ci + 1} in "${s.name || 'a section'}" is under 60 px wide.`, undefined, s.id); });
   }
   if (flat) add('tip', 'Outlook on Windows skips shadows and gradients.', 'It shows the solid fill, so choose one that also works alone.');
+  /* Effects. Whatever an email cannot show the way the editor does is named here, once for each kind. */
+  const seen = new Set<string>(); for (const l of report(d)) { if (l.fate === 'waiting') { if (!seen.has(`w${l.id}`)) add('error', `“${l.name}” has an effect that is not drawn for the email yet.`, 'Open Preview or Export once. Gr8r then makes the picture.', l.id); seen.add(`w${l.id}`); } else if (l.fate === 'plain') { if (!seen.has(`p${l.id}`)) add('warn', `“${l.name}” is sent without ${l.what.toLowerCase()}.`, l.note, l.id); seen.add(`p${l.id}`); } else if (l.fate === 'most' && !['Drop shadow', 'Gradient', 'Opacity', 'Blend mode'].includes(l.what)) { if (!seen.has(l.what)) add('tip', `${l.what} is not shown in every mail app.`, l.note, l.id); seen.add(l.what); } }
+  for (const s of d.sections) for (const c of s.cols) for (const b of c.blocks) if (needsPicture(b) && !personal(b) && 'html' in b) { if (/<a\b/.test(b.html)) add('warn', 'A text with links is sent as a picture.', 'The links in it stop working. Take the effect off, or move the links to another block.', b.id); else add('tip', 'A text is sent as a picture.', 'Readers with images off see its words as alt text.', b.id); }
   if (marketing && d.sections.length && !unsub) add('error', 'There is no unsubscribe link.', 'Add the Unsubscribe or Footer block. Marketing email needs one by law in most countries.');
   if (samples) add('error', `${samples} ${samples === 1 ? 'link still points' : 'links still point'} to example.com.`, 'Replace them with your own addresses.', sampleAt);
   if (holds.length) add('error', `${holds.length} ${holds.length === 1 ? 'text is' : 'texts are'} still a placeholder, such as “${holds[0][0]}”.`, 'Write your own words there.', holds[0][1]);

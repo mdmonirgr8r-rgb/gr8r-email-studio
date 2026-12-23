@@ -21,7 +21,7 @@
 /* The canvas draws an email, so it opts out of the app's own text styles. */
 .em-page { font-feature-settings: normal; -webkit-font-smoothing: auto; text-align: left; }
 .em-page .rich ul { list-style: disc; margin: 0; padding: 0 0 0 20px; } .em-page .rich ol { list-style: decimal; margin: 0; padding: 0 0 0 20px; }
-.em-page .rich li { margin: 0 0 6px; } .em-page .rich p { margin: 0 0 12px; } .em-page .rich a { color: inherit; text-decoration: underline; } .em-page .rich :is(b, strong) { font-weight: 700; }
+.em-page .rich li { margin: 0 0 6px; } .em-page .rich p { margin: 0 0 var(--para, 12px); } .em-page .rich[style*='--para'] > p:last-child { margin-bottom: 0; } .em-page .rich a { color: inherit; text-decoration: underline; } .em-page .rich :is(b, strong) { font-weight: 700; }
 .em-page .rich:focus { outline: none; } .em-page .rich:empty::before { content: attr(data-hint); opacity: .45; }
 .em-page { color-scheme: light; color: #191919; }
 /* The editor has its own light and dark. The email inside always keeps its real colors. */
@@ -84,3 +84,9 @@
 .em-guides { position: fixed; z-index: 60; overflow: hidden; pointer-events: none; } .em-guides i { position: absolute; top: 0; bottom: 0; width: 1px; background: #e5007e; } .em-guides b { position: absolute; padding: 0 7px; border-radius: 5px; background: var(--color-overlay); color: #fff; font: 500 11px/22px var(--font-sans); white-space: nowrap; }
 /* The rail of the editor. The same width and place as the rail of the workspace, with names, because these are tools and not places. */
 .em-rail button { display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; height: 50px; border-radius: 7px; color: var(--color-muted); font: 500 10px/12px var(--font-sans); transition: background-color 120ms, color 120ms; } .em-rail button:hover { color: var(--color-ink); background: var(--color-subtle); } .em-rail button[aria-pressed='true'] { color: var(--color-ink); background: var(--color-subtle); }
+/* Values that can be pulled, and the small steps beside a number. */
+.em-scrub { cursor: ew-resize; touch-action: none; user-select: none; } .em-steps { display: none; position: absolute; right: 1px; top: 1px; bottom: 1px; width: 15px; flex-direction: column; background: var(--color-canvas); border-radius: 0 4px 4px 0; } .em-steps button { flex: 1; display: grid; place-items: center; color: var(--color-muted); } .em-steps button:hover { color: var(--color-ink); background: var(--color-subtle); } @media (hover: hover) { .em-number:hover > .em-steps { display: flex; } }
+.em-props [data-row][hidden], .em-props [data-group][hidden] { display: none; }
+@media (pointer: coarse) { .em-props .em-number, .em-props .field, .em-props [role='radiogroup'], .em-props .btn { min-height: 36px; } .em-props [role='radiogroup'] button { height: 32px !important; } }
+/* A picture whose address leads nowhere stays visible, so it can be selected and repaired. */
+#em-page img[data-broken] { display: block; width: 100%; min-height: 96px; background: repeating-linear-gradient(135deg, #f1f1f2 0 8px, #e4e4e6 8px 16px); outline: 1px dashed #d92d0a; outline-offset: -1px; }

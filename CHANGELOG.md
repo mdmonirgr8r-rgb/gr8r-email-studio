@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* New advanced inspector. Typography, Alignment, Spacing and distance, Layout, Position, Fill, Stroke, Effects and Export stand in the same order for every item, each group shows only what that item can do, and groups remember whether they are open. Properties can be searched, values can be pulled, and Shift steps by ten.
+* Fills can be solid, linear, radial or, on sections, a picture. Gradients have up to eight stops with opacity and an angle. Letters can have a gradient too.
+* Ten effects that can be stacked, ordered, hidden, copied and saved: inner shadow, drop shadow, layer blur, background blur, noise, texture, glass, shader, 3D transform and perspective. What mail apps cannot show is drawn as a picture when the email is previewed, exported, tested or shared. The effect stays editable.
+* Shared styles for color, text, spacing, corners and effects. Change one, and everything that follows it changes. Values changed on one item stay.
+* Font picker with previews, search, recent fonts and Google Fonts by name.
+* Copy and paste of a look, one change on several items, and own values for phones.
+* The Export group names what each item turns into in an email.
+* Fonts added by name now load on the canvas too.
+
 * Open demo: every Pro feature with one click, without an email or a password, also before there is a database. Test sites only.
 * New application frame: a bar with the main places, search, notifications and account, and a rail of Gr8r icons. Light by default, with Dark and System for the whole application.
 * Home is a workspace: recent emails with search, order and list view, folders, collections and a short row of templates. The banner is gone.

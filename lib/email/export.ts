@@ -7,6 +7,8 @@ import { HttpError } from '@/lib/server/http';
 import { needPro } from '@/lib/server/auth';
 import { EMAIL_LIMITS, type Plan } from '@/lib/plans';
 import { toFigma, toFramer, toTokens } from './handoff';
+import { baked } from './compat';
+import { fxPng } from './fx-image';
 import { allBlocks } from './ops';
 import { PRO_BLOCKS } from './presets';
 import { renderEmail } from './render';
@@ -48,6 +50,7 @@ export async function htmlSample(d: EmailDoc, origin: string, dark = false) { co
 const PUB = join(process.cwd(), 'public');
 export async function imageBytes(src: string): Promise<{ data: Uint8Array; ext: string } | null> {
   const a = /^\/api\/email\/assets\/([\w-]{36})/.exec(src); if (a) { const [r] = await q<Stored & { mime: string }>('select bytes, mime, store, key, url from email_assets where id = $1', [a[1]]), data = r && (await getFile(r)); return data ? { data, ext: r.mime.split('/')[1].replace('jpeg', 'jpg') } : null; }
+  if (src.startsWith('/api/email/fx?')) { const b = fxPng(src.slice(14)); return b ? { data: b, ext: 'png' } : null; }
   if (!src.startsWith('/email/')) return null; const f = normalize(join(PUB, src.split('?')[0])); if (!f.startsWith(join(PUB, 'email'))) return null; try { return { data: new Uint8Array(await readFile(f)), ext: f.split('.').pop()! }; } catch { return null; }
 }
 export async function exportEmail(d: EmailDoc, o: { name: string; format: ExportFormat; platform?: Platform; origin: string; section?: string; /** Address of the unsubscribe page for plain HTML, or `keep`. */ unsub?: string }): Promise<OutFile> { if (o.format !== 'json') d = visible(d);
@@ -58,11 +61,12 @@ export async function exportEmail(d: EmailDoc, o: { name: string; format: Export
     case 'text': { const y = translate(toText(d), p), t = settle(y.text, d, p, y.missing, o.unsub); return file(`${n}.txt`, 'text/plain', t.text, t.missing); }
     case 'json': return file(`${n}.email.json`, 'application/json', JSON.stringify({ format: 'gr8r-email/1', name: o.name, doc: d }, null, 1));
     case 'tokens': return file(`${n}.tokens.json`, 'application/json', JSON.stringify(toTokens(d), null, 2));
-    case 'framer': { const s = d.sections.find((x) => x.id === o.section) ?? d.sections.find((x) => x.cols.some((c) => c.blocks.some((b) => b.type === 'heading'))) ?? d.sections[0]; if (!s) throw new HttpError(400, 'The email is empty.', 'invalid'); const r = toFramer(d, s, o.origin); return file(`${r.name}.tsx`, 'text/plain', r.code); }
-    case 'figma': { const f = toFigma(d, o.name, ''), pics: Record<string, string> = {}; for (const b of allBlocks(d)) { const src = b.type === 'image' || b.type === 'logo' ? b.src : undefined; if (src && !pics[src]) { const i = await imageBytes(src); if (i) pics[src] = Buffer.from(i.data).toString('base64'); } } return file(`${n}.figma.json`, 'application/json', JSON.stringify({ ...f, images: pics })); }
+    case 'framer': { d = baked(d); const s = d.sections.find((x) => x.id === o.section) ?? d.sections.find((x) => x.cols.some((c) => c.blocks.some((b) => b.type === 'heading'))) ?? d.sections[0]; if (!s) throw new HttpError(400, 'The email is empty.', 'invalid'); const r = toFramer(d, s, o.origin); return file(`${r.name}.tsx`, 'text/plain', r.code); }
+    case 'figma': { d = baked(d); const f = toFigma(d, o.name, ''), pics: Record<string, string> = {}; for (const b of allBlocks(d)) { const src = b.type === 'image' || b.type === 'logo' ? b.src : undefined; if (src && !pics[src]) { const i = await imageBytes(src); if (i) pics[src] = Buffer.from(i.data).toString('base64'); } } return file(`${n}.figma.json`, 'application/json', JSON.stringify({ ...f, images: pics })); }
     case 'zip': {
       const files: Record<string, Uint8Array> = {}, r = await htmlFor(d, '', p, o.unsub); let html = r.html, k = 0; const seen = new Set<string>();
       for (const m of html.matchAll(/(?:src|background|url\(['"]?)=?"?(\/(?:email|api\/email\/assets)\/[\w./-]+)/g)) { const src = m[1]; if (seen.has(src)) continue; seen.add(src); const i = await imageBytes(src); if (!i) continue; const f = `images/${src.startsWith('/email') ? src.split('/').pop() : `image-${++k}.${i.ext}`}`; files[f] = i.data; html = html.split(src).join(f); }
+      for (const raw of new Set([...html.matchAll(/\/api\/email\/fx\?[^"')\s]+/g)].map((m) => m[0]))) { const i = await imageBytes(raw.replace(/&amp;/g, '&')); if (!i) continue; const f = `images/image-${++k}.png`; files[f] = i.data; html = html.split(raw).join(f); }
       html = html.replace(/(src=")\/api\//g, `$1${o.origin}/api/`); files['index.html'] = strToU8(html); files['email.txt'] = strToU8(r.text); files['email.mjml'] = strToU8(settle(translate((await compile(d, o.origin, p)).mjml, p).text, d, p, [], o.unsub).text); files['email.json'] = strToU8(JSON.stringify({ format: 'gr8r-email/1', name: o.name, doc: d }, null, 1));
       files['README.txt'] = strToU8(`${o.name}\n\nSubject: ${d.subject}\nPreheader: ${d.preheader}\n\nindex.html   The email. Images point to the images folder.\nemail.txt    Plain text part.\nemail.mjml   MJML source.\nemail.json   Opens again in Gr8r Email Studio.\n\nMost platforms accept this ZIP as an upload. If yours does not, upload the images first and replace their addresses.\n`); return file(`${n}.zip`, 'application/zip', zipSync(files, { level: 6 }), r.missing);
     }

@@ -14,6 +14,7 @@ export type ClientId = (typeof CLIENTS)[number]['id'];
 export function simulate(light: string, dark: string, id: ClientId, isDark: boolean): string {
   if (id === 'none' || id === 'apple' || id === 'iphone') return isDark ? dark : light; let h = light;
   const drop = (s: string) => s.replace(/<link[^>]*fonts\.googleapis[^>]*>/gi, '').replace(/@import url\([^)]*\);?/gi, ''); h = drop(h);
+  /* Only Apple Mail knows these rules. */ h = h.replace(/@supports[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   if (id === 'outlook') { h = h.replace(/<!--\[if !mso\]><!-->[\s\S]*?<!--<!\[endif\]-->/g, '').replace(/<!--\[if (?:mso|gte mso \d+|\(?mso\)?[^\]]*)\]>([\s\S]*?)<!\[endif\]-->/g, (_, x: string) => x.replace(/<xml\b[\s\S]*?<\/xml>/gi, '').replace(/<\/?(v|o|w):[^>]*>/g, '')).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); h = h.replace('</head>', '<style>*{border-radius:0!important;box-shadow:none!important;background-image:none!important;opacity:1!important}.only-m{display:none!important}</style></head>'); return h; }
   h = h.replace(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); if (isDark && (id === 'gmail-app' || id === 'outlook-web')) h = h.replace('</head>', '<style>html{background:#fff;filter:invert(.9) hue-rotate(180deg)}img,video,[style*="background-image"],[background]{filter:invert(1.1) hue-rotate(180deg)}</style></head>'); return h;
 }

@@ -9,6 +9,8 @@ import * as ops from '@/lib/email/ops';
 import { groundOf, secBg } from '@/lib/email/look';
 import { luma, type Block, type EmailDoc, type Section, type Theme } from '@/lib/email/schema';
 import type { Place } from '@/lib/email/ops';
+import { copyLook, itemOf, pasteLook, patchAll, unlinkColors, type Copied } from '@/lib/email/styles';
+import { held } from './hold';
 export interface DesignMeta { id: string; name: string; kind: 'design' | 'template'; collection: string; templateId: string | null; shareToken: string | null; subject: string; updatedAt: string; createdAt: string; local?: boolean; /** Not saved anywhere yet. */ fresh?: boolean; deletedAt?: string; archivedAt?: string | null }
 export interface Design extends DesignMeta { doc: EmailDoc; rev: number }
 export type Drop = { place: Place; x: number; y: number; w: number; box?: boolean } | null;
@@ -16,7 +18,7 @@ export type Payload = { ids?: string[]; make?: () => Block[] | Section[]; label:
 /** The picker that adds things. `at` is where a small menu opens first, `tab` is the open dialog. */
 export interface Picker { place: Place; at?: { x: number; y: number }; tab?: 'layouts' | 'designs' | 'blocks' | 'saved'; swap?: string }
 /** How this person likes the editor. Kept in the browser. */
-export const ui = createStore({ mode: 'advanced' as 'quick' | 'advanced', leftW: 272, rightW: 296, leftOpen: true, rightOpen: true, /** Saved blocks are added as linked copies. */ follow: true }, { key: 'gr8r.email.workspace', keys: ['mode', 'leftW', 'rightW', 'leftOpen', 'rightOpen', 'follow'] });
+export const ui = createStore({ mode: 'advanced' as 'quick' | 'advanced', leftW: 272, rightW: 296, leftOpen: true, rightOpen: true, /** Saved blocks are added as linked copies. */ follow: true, /** Groups of the inspector that this person opened or closed. */ groups: {} as Record<string, boolean> }, { key: 'gr8r.email.workspace', keys: ['groups', 'mode', 'leftW', 'rightW', 'leftOpen', 'rightOpen', 'follow'] });
 export const setView = (view: 'd' | 't' | 'm') => ed.set({ view, mobile: view === 'm' });
 /** Opens a panel. Where there is room for one only, the other one makes way. */
 export const showSide = (k: 'left' | 'right') => { ui.set(k === 'left' ? { leftOpen: true } : { rightOpen: true }); if (ed.get().slim !== k) ed.set({ slim: k }); };
@@ -29,12 +31,12 @@ interface Shot { doc: EmailDoc; sel: string[] }
 /** Everything the editor needs. Only the panels read from it, so typing never re-renders the page around the editor. */
 export const ed = createStore({
   design: null as Design | null, doc: null as EmailDoc | null, sel: [] as string[], fresh: [] as string[], past: [] as Shot[], future: [] as Shot[], status: 'saved' as 'saved' | 'dirty' | 'saving' | 'error' | 'local' | 'new', error: null as SaveError | null, found: null as Work | null,
-  view: 'd' as 'd' | 't' | 'm', mobile: false, dark: false, hand: false, zoom: 1, left: 'blocks' as 'templates' | 'blocks' | 'layers' | 'assets' | 'brand', right: 'design' as 'design' | 'ai' | 'comments', hover: '', picker: null as Picker | null, small: 'canvas' as 'canvas' | 'left' | 'right', drag: null as Payload | null, drop: null as Drop, menu: null as { x: number; y: number; id: string } | null, /** The layer whose name is being typed in Layers. */ naming: '', /** A request for the assistant from a button next to a field. */ ask: '', /** Between 1024 and 1200 px only one panel fits beside the canvas. This is the one that shows. */ slim: 'left' as 'left' | 'right',
+  view: 'd' as 'd' | 't' | 'm', mobile: false, dark: false, hand: false, zoom: 1, left: 'blocks' as 'templates' | 'blocks' | 'layers' | 'assets' | 'brand', right: 'design' as 'design' | 'ai' | 'comments', hover: '', picker: null as Picker | null, small: 'canvas' as 'canvas' | 'left' | 'right', drag: null as Payload | null, drop: null as Drop, menu: null as { x: number; y: number; id: string } | null, /** The layer whose name is being typed in Layers. */ naming: '', /** A request for the assistant from a button next to a field. */ ask: '', /** Between 1024 and 1200 px only one panel fits beside the canvas. This is the one that shows. */ slim: 'left' as 'left' | 'right', /** A style is waiting to be pasted. */ copied: false, /** Effects are being drawn as pictures for the email. */ drawing: false,
 });
 let key = '', at = 0;
 /** One change. Edits with the same key inside 900 ms become one undo step, so undo walks back by thought and not by letter. */
 export function commit(doc: EmailDoc, o: { key?: string; sel?: string[]; fresh?: string[] } = {}) {
-  const s = ed.get(); if (!s.doc || doc === s.doc) return; const now = Date.now(), same = !!o.key && o.key === key && now - at < 900; key = o.key ?? ''; at = now;
+  const s = ed.get(); if (!s.doc || doc === s.doc) return; const now = Date.now(), same = !!o.key && o.key === key && (now - at < 900 || held.on); key = o.key ?? ''; at = now;
   ed.set({ doc, sel: o.sel ?? s.sel, fresh: o.fresh ?? [], past: same ? s.past : [...s.past.slice(-99), { doc: s.doc, sel: s.sel }], future: [], status: 'dirty' }); later();
 }
 export const edit = (f: (d: EmailDoc) => EmailDoc, o?: Parameters<typeof commit>[1]) => { const d = ed.get().doc; if (!d) return; try { commit(f(d), o); } catch (e) { fail(e); } };
@@ -43,7 +45,15 @@ export const endStep = () => { key = ''; };
 export function undo() { const s = ed.get(), p = s.past.at(-1); if (!p || !s.doc) return; key = ''; ed.set({ doc: p.doc, sel: p.sel.filter((i) => ops.find(p.doc, i)), fresh: [], past: s.past.slice(0, -1), future: [{ doc: s.doc, sel: s.sel }, ...s.future], status: 'dirty' }); later(); }
 export function redo() { const s = ed.get(), n = s.future[0]; if (!n || !s.doc) return; key = ''; ed.set({ doc: n.doc, sel: n.sel, fresh: [], past: [...s.past, { doc: s.doc, sel: s.sel }], future: s.future.slice(1), status: 'dirty' }); later(); }
 export const select = (id: string | null, add = false) => { if (id && ed.get().slim === 'left' && ed.get().left !== 'layers' && !ed.get().drag) ed.set({ slim: 'right' }); ed.set((s) => { if (!id) return s.sel.length ? { sel: [] } : {}; if (add) return { sel: s.sel.includes(id) ? s.sel.filter((x) => x !== id) : [...s.sel, id] }; return s.sel.length === 1 && s.sel[0] === id ? {} : { sel: [id] }; }); };
-export const set = (id: string, p: Record<string, unknown>, k = Object.keys(p).join()) => edit((d) => ops.patch(d, id, p), { key: `${id}:${k}` });
+export const set = (id: string, p: Record<string, unknown>, k = Object.keys(p).join()) => edit((d) => { const it = itemOf(d, id); return ops.patch(d, id, it ? unlinkColors(it, p) : p); }, { key: `${id}:${k}` });
+/** One change on every selected item that has the property. It is one undo step. */
+export const setAll = (ids: string[], p: Record<string, unknown>, k = Object.keys(p).join()) => (ids.length === 1 ? set(ids[0], p, k) : edit((d) => patchAll(d, ids, p), { key: `${ids.join()}:${k}` }));
+/** A change that a person did not make, such as the address of a finished picture. It is saved, and undo skips it. */
+export const quiet = (f: (d: EmailDoc) => EmailDoc) => { const d = ed.get().doc; if (!d) return; const n = f(d); if (n === d) return; ed.set({ doc: n, status: ed.get().design?.local ? ed.get().status : 'dirty' }); later(); };
+const STYLE = 'gr8r.style';
+export const copiedStyle = (): Copied | null => { try { return JSON.parse(sessionStorage.getItem(STYLE) ?? 'null'); } catch { return null; } };
+export function copyStyle() { const { sel, doc } = ed.get(), it = doc && sel.length === 1 ? itemOf(doc, sel[0]) : null; if (!it) return; try { sessionStorage.setItem(STYLE, JSON.stringify(copyLook(it))); ed.set({ copied: true }); toast('Style copied', 'plain'); } catch { toast('This browser blocks the clipboard for styles.', 'bad'); } }
+export function pasteStyle() { const c = copiedStyle(), l = free(ed.get().sel); if (!c) { toast('Copy a style first.', 'plain'); return; } if (l.length) edit((d) => pasteLook(d, l, c)); }
 export const setTheme = (p: Partial<Theme>, k = 'theme') => edit((d) => ops.patchTheme(d, p), { key: k });
 /** Where a new item goes when it is added with a click: after the selection, or at the end. */
 function here(d: EmailDoc, sections: boolean): Place { const f = ed.get().sel[0] ? ops.find(d, ed.get().sel[0]) : null; if (!f || (f.section.lock && !sections)) return { section: f ? f.si + 1 : d.sections.length }; if (sections) return { section: f.si + 1 }; return f.block ? { col: f.col!.id, at: f.bi! + 1 } : { col: (f.col ?? f.section.cols[0]).id, at: (f.col ?? f.section.cols[0]).blocks.length }; }

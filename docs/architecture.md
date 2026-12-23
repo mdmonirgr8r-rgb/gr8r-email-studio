@@ -9,7 +9,7 @@ Email Studio designs emails, checks them, exports them, and hands campaigns to a
 | Pages | `app/(shell)/*`, screens in `components/email/pages` |
 | Frame around the pages | `components/layout`: `shell.tsx`, `top-bar.tsx`, `rail.tsx`, `notifications.tsx`, `new-email.tsx`. Places and their icons are listed once, in `nav-items.ts` |
 | Theme | `lib/client/theme.ts`, colors in `app/globals.css` |
-| Editor | `components/email/editor.tsx`, `canvas.tsx`, `inspector.tsx`, `panels.tsx`, `picker.tsx`, `color.tsx`, `images.tsx`, `comments.tsx`, `dialogs.tsx`, `ai.tsx` |
+| Editor | `components/email/editor.tsx`, `canvas.tsx`, `inspector.tsx` (Quick mode and shared parts), `properties.tsx` (advanced inspector), `fill-picker.tsx`, `font-picker.tsx`, `effects-panel.tsx`, `shared-styles.tsx`, `panels.tsx`, `picker.tsx`, `color.tsx`, `images.tsx`, `comments.tsx`, `dialogs.tsx`, `ai.tsx` |
 | Styles of the editor | `components/email/email.css` |
 | Sizes pulled on the canvas, and guides | `components/email/resize.tsx` |
 | Presets | `lib/email/presets.ts` (71 blocks, 16 layouts), `looks.ts` (looks, buttons, text styles), `variants.ts` (Change design) |
@@ -83,6 +83,22 @@ Layers have names that come from their content until a person renames them. A lo
 Crop and Adjust write a new image file, because mail apps ignore CSS cropping and filters. The original of a crop is kept in `orig`, so the crop can be changed later.
 
 Custom MJML accepts column components only: `mj-text`, `mj-button`, `mj-image`, `mj-divider`, `mj-spacer`, `mj-table` and `mj-social`. Everything else is removed by `cleanMjml()`.
+
+## The advanced inspector
+
+`properties.tsx` draws one panel for text, images, buttons, sections, columns and the email itself. The nine groups always stand in the same order, and a group is left out where the item has nothing to set. What only one kind of item has, such as the label of a button, stands before them.
+
+Every field reads the selected items from the document and writes with `setAll()`. Undo, autosave, recovery and versions therefore work without code of their own. While a value is pulled, `lib/client/hold.ts` keeps all of its steps in one undo step.
+
+**Effects.** `lib/email/effects.ts` holds the table of effects. For each kind of layer it says how an email shows the effect: `css`, `layer` (a tile or picture from `/api/email/fx`, the same address always gives the same picture) or `picture`. The canvas and the exporter read the same table. For `picture`, `lib/client/snapshot.tsx` draws the block from the canvas at double size, uploads it and stores the address in `flat` with a key made of everything that changes the look. A picture with an old key is never used. Text with a merge tag is never drawn, because every reader gets other words; the report says so.
+
+**Report.** `lib/email/compat.ts` says what becomes of each visual property. The inspector, the checks and the export use it. A missing picture is an error, so an effect cannot disappear without a word.
+
+**Shared styles.** They lie in `styles` of the document (`lib/email/styles.ts`). An item keeps its own values and names the style in `use`, so older versions and every export keep working. A changed style reaches only the values that were still the same.
+
+**Phones.** `msize`, `mpad`, `malign` and `mpw` are the values for phones. The tablet shows desktop values, because mail apps know no third size.
+
+**What an email cannot do,** and the inspector therefore does not offer: items on top of each other, free coordinates, flexbox and constraints. X and Y are distances from the corner of the item. A stroke in the center or outside is drawn inside the edge in the email.
 
 ## Comments and review
 

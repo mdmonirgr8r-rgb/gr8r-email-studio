@@ -1,23 +1,27 @@
 import { fontCss } from './fonts';
-import { contrast, darkOf, isToken, luma, mixHex, paint, type Token, type Block, type BlockOf, type Column, type Color, type Pad, type Section, type Theme, type Typo } from './schema';
+import { contrast, darkOf, isToken, luma, mixHex, paint, type Token, type Block, type BlockOf, type Column, type Color, type Pad, type Gradient, type Section, type Theme, type Typo } from './schema';
 /** Defaults and measurements shared by the canvas and the exporters, so what you edit is what gets sent. */
 export const HEAD = { 1: 38, 2: 26, 3: 19 } as const;
 export const DEFAULT_PAD: Record<Block['type'], Pad> = { heading: [0, 0, 12, 0], text: [0, 0, 16, 0], image: [0, 0, 0, 0], button: [8, 0, 8, 0], divider: [16, 0, 16, 0], spacer: [0, 0, 0, 0], logo: [0, 0, 0, 0], menu: [0, 0, 0, 0], social: [0, 0, 0, 0], table: [0, 0, 16, 0], progress: [4, 0, 12, 0], countdown: [0, 0, 0, 0], html: [0, 0, 0, 0], mjml: [0, 0, 0, 0] };
 export const SHADOWS = { sm: '0 1px 3px rgba(0,0,0,.14)', md: '0 6px 18px -4px rgba(0,0,0,.18)', lg: '0 18px 44px -10px rgba(0,0,0,.28)' } as const;
 const DIRS = { b: '180deg', r: '90deg', br: '135deg', tr: '45deg' } as const;
 /** A gradient as CSS. The solid fill stays underneath, for mail apps that skip it. */
-export const gradCss = (t: Theme, from: Color | undefined, g?: { to: Color; dir: keyof typeof DIRS }) => (g && g.to ? `linear-gradient(${DIRS[g.dir]},${paint(t, from) || 'transparent'},${paint(t, g.to)})` : undefined);
+export const rgba = (t: Theme, c: Color | undefined, op = 1) => { const h = paint(t, c) || '#000000', n = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(','); return op >= 1 ? h : `rgba(${n},${Math.round(op * 100) / 100})`; };
+/** Every gradient as a list of stops, also the short ones of older emails. */
+export const stopsOf = (from: Color | undefined, g: Gradient) => (g.stops ? [...g.stops].sort((a, b) => a.at - b.at) : [{ c: from || ('paper' as Color), at: 0 }, { c: g.to, at: 100 }]) as { c: Color; at: number; op?: number }[];
+export const angleOf = (g: Gradient) => g.angle ?? parseInt(DIRS[g.dir], 10);
+export const gradCss = (t: Theme, from: Color | undefined, g?: Gradient) => { if (!g || !(g.to || g.stops)) return undefined; if (!g.stops && !g.kind && g.angle === undefined) return `linear-gradient(${DIRS[g.dir]},${paint(t, from) || 'transparent'},${paint(t, g.to)})`; const l = stopsOf(from, g).map((s) => `${rgba(t, s.c, s.op)} ${Math.round(s.at * 10) / 10}%`).join(','); return g.kind === 'radial' ? `radial-gradient(circle at 50% 50%,${l})` : `linear-gradient(${angleOf(g)}deg,${l})`; };
 export const round = (r?: number, c?: readonly number[]) => (c?.some(Boolean) ? c.map((v) => `${v}px`).join(' ') : r ? `${r}px` : undefined);
 export const padOf = (b: Block): Pad => b.pad ?? DEFAULT_PAD[b.type];
 export const secPad = (s: Section): Pad => s.pad ?? [24, 40, 24, 40];
-export interface Type { family: string; size: number; msize?: number; weight: number; lh: number; ls: number; color: Color; deco: string; caps: boolean; tt?: 'uppercase' | 'lowercase' | 'capitalize'; italic: boolean; align: 'left' | 'center' | 'right' }
+export interface Type { family: string; size: number; msize?: number; weight: number; lh: number; ls: number; color: Color; deco: string; caps: boolean; tt?: 'uppercase' | 'lowercase' | 'capitalize'; italic: boolean; para?: number; align: 'left' | 'center' | 'right' }
 const CASES: Record<string, Type['tt']> = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize' };
 const face = (t: Theme, f: string | undefined, d: 'heading' | 'body') => fontCss(f === 'heading' || (!f && d === 'heading') ? t.heading : !f || f === 'body' ? t.body : f);
 export const fontIdOf = (t: Theme, f: string | undefined, d: 'heading' | 'body') => (f === 'heading' || (!f && d === 'heading') ? t.heading : !f || f === 'body' ? t.body : f);
 export function typeOf(t: Theme, b: Block): Type {
   const x = b as Typo, h = b.type === 'heading' || b.type === 'logo', small = b.type === 'menu' || b.type === 'table' || b.type === 'social';
   const size = x.size ?? (b.type === 'heading' ? HEAD[(b as BlockOf<'heading'>).level ?? 1] : b.type === 'logo' ? 20 : small ? 14 : t.size);
-  return { family: face(t, x.font, h ? 'heading' : 'body'), size, msize: x.msize ?? (size > 34 ? Math.max(30, Math.round(size * .72)) : undefined), weight: x.weight ?? (h ? (t.weight ?? 600) : 400), lh: x.lh ?? (h ? 1.14 : small ? 1.5 : 1.6), ls: x.ls ?? (h && size > 28 ? Math.round(size * -.02 * 10) / 10 : 0), color: x.color ?? 'ink', deco: x.deco ?? 'none', caps: x.tcase ? x.tcase === 'upper' : !!x.caps, tt: CASES[x.tcase ?? (x.caps ? 'upper' : 'none')], italic: !!x.italic, align: b.align ?? 'left' };
+  return { family: face(t, x.font, h ? 'heading' : 'body'), size, msize: x.msize ?? (size > 34 ? Math.max(30, Math.round(size * .72)) : undefined), weight: x.weight ?? (h ? (t.weight ?? 600) : 400), lh: x.lh ?? (h ? 1.14 : small ? 1.5 : 1.6), ls: x.ls ?? (h && size > 28 ? Math.round(size * -.02 * 10) / 10 : 0), color: x.color ?? 'ink', deco: x.deco ?? 'none', caps: x.tcase ? x.tcase === 'upper' : !!x.caps, tt: CASES[x.tcase ?? (x.caps ? 'upper' : 'none')], italic: !!x.italic, para: x.para, align: b.align ?? 'left' };
 }
 export function buttonOf(t: Theme, b: BlockOf<'button'>) {
   const kind = b.kind ?? 'solid', fill: Color = b.fill ?? 'accent';
@@ -31,6 +35,8 @@ export const colWidth = (t: Theme, s: Section, i: number) => { const [l, r] = gu
 const withMargin = (b: Block): Pad => { const p = padOf(b), m = b.mar; return m && !b.bg ? [p[0] + m[0], p[1] + m[1], p[2] + m[2], p[3] + m[3]] : p; };
 /** Padding of a block once its margin and the padding of its column card are folded in. */
 export function outerPad(c: Column, i: number): Pad { const p = withMargin(c.blocks[i]), k = c.pad; if (!k) return p; return [p[0] + (i ? 0 : k[0]), p[1] + k[1], p[2] + (i < c.blocks.length - 1 ? 0 : k[2]), p[3] + k[3]]; }
+/** A largest width is padding on the open side, which every mail app understands. On phones the padding goes back to normal. */
+export function narrow(b: Block, p: Pad, room: number): Pad { const free = b.mw ? Math.round(room - (p[1] + p[3]) - b.mw) : 0; if (free <= 0) return p; const a = b.align ?? (b.type === 'image' || b.type === 'countdown' || b.type === 'divider' ? 'center' : 'left'), l = a === 'left' ? 0 : a === 'right' ? free : Math.floor(free / 2); return [p[0], p[1] + free - l, p[2], p[3] + l]; }
 /** The solid color a block stands on. */
 export const groundOf = (t: Theme, under: Color | undefined) => paint(t, under) || paint(t, 'canvas') || '#ffffff';
 /** Icons and clocks without colors of their own follow the ground, so they can be read on dark designs too. */
