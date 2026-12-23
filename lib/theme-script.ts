@@ -1,0 +1,2 @@
+/** Runs before the first paint, so a dark workspace never flashes white. It says the same as `look` in lib/client/theme.ts. */
+export const THEME_SCRIPT = `try{var g=function(k){return JSON.parse(localStorage.getItem(k)||'{}').theme},t=g('gr8r.theme')||(g('gr8r.email.workspace')==='dark'?'dark':'light');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}`;

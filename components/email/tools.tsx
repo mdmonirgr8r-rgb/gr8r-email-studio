@@ -18,15 +18,21 @@ import { ImagePicker } from './images';
 import { Looks, Weight } from './inspector';
 import { TemplateSheet } from './pages/templates';
 import { AssetsPanel, BlocksPanel, LayersPanel } from './panels';
-export const TOOLS = [['templates', 'Templates', 'template'], ['blocks', 'Blocks', 'plus'], ['layers', 'Layers', 'layers'], ['assets', 'Assets', 'image']] as const;
+export const TOOLS = [['templates', 'Templates', 'template'], ['blocks', 'Blocks', 'grid'], ['layers', 'Layers', 'layers'], ['assets', 'Assets', 'image']] as const;
 export type ToolId = (typeof TOOLS)[number][0] | 'brand';
 export const isWide = () => matchMedia('(min-width:1024px)').matches;
 /** Shows a tool in the left panel. On small screens the panel lies over the canvas. */
 export function openTool(v: ToolId) { ed.set({ left: v, small: isWide() ? ed.get().small : 'left' }); if (isWide()) showSide('left'); }
 export const closeLeft = () => { if (isWide()) ui.set({ leftOpen: false }); else ed.set({ small: 'canvas' }); };
+const TITLES: Record<ToolId, string> = { templates: 'Templates', blocks: 'Blocks', layers: 'Layers', assets: 'Assets', brand: 'Brand kit' };
+/** The tools of the editor, where the workspace has its rail. The name of each one is written out, so nobody has to guess. */
+export function ToolRail({ onKeys }: { onKeys: () => void }) {
+  const v = ed.use((s) => s.left), wide = ui.use((s) => s.leftOpen), small = ed.use((s) => s.small), narrow = useSmall(), open = narrow ? small === 'left' : wide, tool = (k: ToolId, l: string, ic: string) => <button key={k} aria-pressed={open && v === k} onClick={() => openTool(k)}><I n={ic} size={18} style={open && v === k ? 'duotone' : 'outline'} color={open && v === k ? '#fe370b' : undefined} />{l}</button>;
+  return <div className="em-rail hidden w-[60px] shrink-0 flex-col gap-1 border-r border-line bg-canvas p-1.5 md:flex"><nav aria-label="Email tools" className="grid gap-1">{TOOLS.map(([k, l, ic]) => tool(k, l, ic))}</nav><span aria-hidden className="mx-2 my-1 h-px bg-line" />{tool('brand', 'Brand', 'palette')}<span className="flex-1" /><button onClick={onKeys}><I n="keyboard" size={17} />Keys</button></div>;
+}
 export function ToolPanel() {
   const v = ed.use((s) => s.left);
-  return <><div className="flex h-10 shrink-0 items-center border-b border-line pr-1.5 pl-1.5"><nav aria-label="Email tools" className="mr-2 flex h-full min-w-0 flex-1 justify-between">{TOOLS.map(([k, l]) => <button key={k} aria-pressed={v === k} className={`relative h-full px-1 text-xs outline-offset-[-3px] transition-colors ${v === k ? 'font-semibold text-ink after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent' : 'font-medium text-muted hover:text-ink'}`} onClick={() => openTool(k)}>{l}</button>)}</nav><button className="btn btn-ghost btn-icon !h-7 !w-7" aria-label="Close left panel" title={kbd('Close panel (Ctrl \\ closes both)')} onClick={closeLeft}><I n="sidebar" size={14} /></button></div><div key={v} className="em-pane min-h-0 flex-1 overflow-y-auto overscroll-contain">{v === 'templates' ? <TemplatesPanel /> : v === 'blocks' ? <BlocksPanel /> : v === 'layers' ? <LayersPanel /> : v === 'assets' ? <AssetsPanel /> : <BrandPanel />}</div></>;
+  return <><div className="flex h-10 shrink-0 items-center border-b border-line pr-1.5 pl-3"><h2 className="flex-1 truncate text-[13px] font-semibold">{TITLES[v]}</h2><button className="btn btn-ghost btn-icon !h-7 !w-7" aria-label="Close left panel" title={kbd('Close panel (Ctrl \\ closes both)')} onClick={closeLeft}><I n="sidebar" size={14} /></button></div><div key={v} className="em-pane min-h-0 flex-1 overflow-y-auto overscroll-contain">{v === 'templates' ? <TemplatesPanel /> : v === 'blocks' ? <BlocksPanel /> : v === 'layers' ? <LayersPanel /> : v === 'assets' ? <AssetsPanel /> : <BrandPanel />}</div></>;
 }
 const RECENT = 'recent';
 /** The marketplace, inside the editor. A template replaces what is on the canvas in one undo step, and the email before it is kept as a version. */

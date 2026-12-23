@@ -1,7 +1,26 @@
 @import 'tailwindcss';
 @import '../packages/gr8r-assets/tokens.css';
+/* The studio tokens, tuned for an application: tighter corners, quieter lines, and one surface that is dark in both themes. */
+@theme {
+  --color-raised: #fafafa; --color-subtle: #f3f3f4; --color-line: #e8e8ea; --color-line-strong: #d2d2d6; --color-ink: #18181b; --color-muted: #696a70;
+  --color-overlay: #232428; --color-track: #8f8f8f; --color-faint: #b5b5b9; --color-soft: #45464b;
+  --color-note: #fdf1ee; --color-note-line: #f3c9bf; --color-note-ink: #7a1c0b; --color-good: #e3f4ea; --color-good-ink: #0c5c3c;
+  --radius-sm: 5px; --radius-md: 7px; --radius-lg: 9px; --radius-xl: 12px;
+}
+/* Dark is a choice, never the default. Only variables change, so every screen follows. The email on a canvas keeps its real colors. */
+:root[data-theme='dark'] {
+  --color-canvas: #191a1d; --color-raised: #202125; --color-subtle: #292a2f; --color-line: #303136; --color-line-strong: #4a4b53; --color-ink: #f5f5f5; --color-muted: #a1a1aa;
+  --color-overlay: #34353c; --color-track: #6d6e77; --color-faint: #62636b; --color-soft: #d0d0d5;
+  --color-note: #33211d; --color-note-line: #5b3027; --color-note-ink: #ffc4b3; --color-good: #17392b; --color-good-ink: #8fe3bd;
+  --color-accent-soft: #40201a; --color-accent-deep: #ff8a68; --color-bad: #ff8d80; --color-ok-deep: #4fd3a2; --color-warn: #f0b04c;
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / .09), 0 18px 40px -8px rgb(0 0 0 / .6); --shadow-chip: 0 0 0 1px rgb(255 255 255 / .1), 0 1px 2px rgb(0 0 0 / .4);
+}
+:root[data-theme='dark'] :is(.menu, dialog) { --color-canvas: #222327; --color-raised: #292a2f; --color-subtle: #303137; --color-line: #3a3b42; background-color: var(--color-canvas); }
+/* The chosen part of a switch has to stand out from the dark track it lies in. */
+:root[data-theme='dark'] [role='radio'][aria-checked='true'] { background-color: #3b3c43; }
+:root[data-theme='dark'] { --check-a: #2c2d32; --check-b: #232428; }
 @layer base {
-  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; } html[data-theme='dark'] { color-scheme: dark; }
   body { @apply bg-canvas text-ink text-sm antialiased; font-feature-settings: 'cv11', 'ss03'; }
   button, [role='button'], select, summary { cursor: pointer; } button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -12,7 +31,7 @@
   .btn > span { @apply inline-flex items-center gap-2; }
   .btn:active:not(:disabled) { transform: scale(.97); } .btn:disabled { opacity: .45; }
   /* White text needs 4.5 to 1. The brand orange gives 3.6, so buttons use a darker step of it. The logo keeps #FE370B. */ .btn-dark, .btn-accent { @apply bg-accent-strong text-white hover:bg-accent-press; }
-  .btn-line { @apply border border-line bg-canvas hover:border-line-strong hover:bg-raised; } .btn-ghost { @apply hover:bg-subtle; } .btn-bad { @apply border border-line text-bad hover:bg-[#fdf3f2]; }
+  .btn-line { @apply border border-line bg-canvas hover:border-line-strong hover:bg-raised; } .btn-ghost { @apply hover:bg-subtle; } .btn-bad { @apply border border-line text-bad hover:bg-note; }
   .btn-sm { @apply h-8 px-2.5; } .btn-icon { @apply h-8 w-8 px-0; }
   .btn[aria-pressed='true'], .btn[aria-expanded='true'] { @apply bg-subtle; }
   /* A filled button keeps its fill while its panel is open, or its white label would vanish. */
@@ -21,17 +40,16 @@
   .label { @apply mb-1.5 block text-xs font-medium; } .hint { @apply text-xs text-muted; }
   .card { @apply rounded-lg border border-line bg-canvas; }
   .menu { @apply rounded-lg bg-canvas p-3 shadow-pop; }
-  .nav { @apply flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-[#404040]; transition: background-color 120ms; } .nav:hover { @apply bg-subtle; } 
-  .nav[aria-current='page'] { @apply bg-accent-soft font-medium text-ink; } .nav svg { transition: transform 200ms var(--ease-out); }
-  @media (hover: hover) { .nav:hover svg { transform: scale(1.1); } }
-  .checker { background: repeating-conic-gradient(#ececec 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .nav { @apply flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-soft; transition: background-color 120ms; } .nav:hover { @apply bg-subtle; } 
+  .nav[aria-current='page'] { @apply bg-subtle font-medium text-ink; }
+  .checker { background: repeating-conic-gradient(var(--check-a, #ececec) 0 25%, var(--check-b, #fff) 0 50%) 0 0 / 16px 16px; }
   .dots { background-image: radial-gradient(#dedede 1px, transparent 1px); background-size: 16px 16px; }
   .code { @apply overflow-auto rounded-lg border border-line bg-raised p-3.5 font-mono text-xs leading-5; tab-size: 2; }
-  .prose-doc h2 { @apply mt-10 mb-2 text-lg font-semibold tracking-tight; } .prose-doc h3 { @apply mt-6 mb-1.5 text-sm font-semibold; } .prose-doc p, .prose-doc li { @apply max-w-[68ch] text-[14px] leading-6 text-[#404040]; } .prose-doc ol { @apply list-decimal space-y-1 pl-5; } .prose-doc ul { @apply list-disc space-y-1 pl-5; } .prose-doc :is(ol, ul) + p { @apply mt-4; } .prose-doc :not(pre) > code { @apply rounded bg-subtle px-1.5 py-0.5 font-mono text-[12px]; }
+  .prose-doc h2 { @apply mt-10 mb-2 text-lg font-semibold tracking-tight; } .prose-doc h3 { @apply mt-6 mb-1.5 text-sm font-semibold; } .prose-doc p, .prose-doc li { @apply max-w-[68ch] text-[14px] leading-6 text-soft; } .prose-doc ol { @apply list-decimal space-y-1 pl-5; } .prose-doc ul { @apply list-disc space-y-1 pl-5; } .prose-doc :is(ol, ul) + p { @apply mt-4; } .prose-doc :not(pre) > code { @apply rounded bg-subtle px-1.5 py-0.5 font-mono text-[12px]; }
 }
 input[type='range'] { appearance: none; height: 24px; background: none; width: 100%; cursor: pointer; }
-input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), #e2e2e2 var(--fill, 0%)); }
-input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; background: #e2e2e2; } input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--color-accent); }
+input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-line-strong) var(--fill, 0%)); }
+input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; background: var(--color-line-strong); } input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--color-accent); }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(23 23 23 / .16), 0 1px 3px rgb(23 23 23 / .2); transition: transform 120ms var(--ease-out); }
 input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(23 23 23 / .16), 0 1px 3px rgb(23 23 23 / .2); }
 input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
@@ -39,5 +57,5 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
 .toast { animation: toast 260ms var(--ease-out); } @keyframes toast { from { opacity: 0; transform: translateY(8px); } }
 .drawer { animation: drawer 240ms cubic-bezier(.32, .72, 0, 1); } @keyframes drawer { from { transform: translateX(-100%); } }
 .svg-host > svg { display: block; overflow: visible; }
-dialog::backdrop { background: rgb(23 23 23 / .28); }
+dialog::backdrop { background: rgb(18 18 20 / .4); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

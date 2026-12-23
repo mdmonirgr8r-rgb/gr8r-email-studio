@@ -26,11 +26,8 @@
 .em-page { color-scheme: light; color: #191919; }
 /* The editor has its own light and dark. The email inside always keeps its real colors. */
 .em-app { --ground: #e9eaec; --label: #55575c; color-scheme: light; }
-.em-app[data-ed='dark'], [data-rail='dark'] .g-rail { color-scheme: dark; --ground: #111214; --label: #a1a1aa; --color-canvas: #191a1d; --color-raised: #202125; --color-subtle: #292a2f; --color-line: #303136; --color-line-strong: #4a4b53; --color-ink: #f5f5f5; --color-muted: #a1a1aa; --color-accent-soft: #40201a; --color-accent-deep: #ff8a68; --color-bad: #ff8d80; --color-ok-deep: #4fd3a2; --color-warn: #f0b04c;
-  --shadow-pop: 0 0 0 1px rgb(255 255 255 / .09), 0 18px 40px -8px rgb(0 0 0 / .6); --shadow-chip: 0 0 0 1px rgb(255 255 255 / .1), 0 1px 2px rgb(0 0 0 / .4); }
-.em-app[data-ed='dark'] :is(.menu, dialog) { --color-canvas: #222327; --color-raised: #292a2f; --color-subtle: #303137; --color-line: #3a3b42; background: #222327; }
-.em-app[data-ed='dark'] .btn-dark:hover { background: var(--color-accent-press); } .em-app[data-ed='dark'] .btn-bad:hover { background: #33211f; } .em-app[data-ed='dark'] [role='radio'][aria-checked='true'] { background: #3b3c43; }
-.em-app[data-ed='dark'] input[type='range']:not(.em-hue, .em-alpha)::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), #45464d var(--fill, 0%)); }
+.em-app[data-ed='dark'] { color-scheme: dark; --ground: #111214; --label: #a1a1aa; }
+
 .em-inv { background: var(--color-ink); color: var(--color-canvas); }
 .em-num { appearance: textfield; -moz-appearance: textfield; } .em-num::-webkit-inner-spin-button { display: none; }
 .em-hue::-webkit-slider-runnable-track { height: 10px !important; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) !important; } .em-hue::-moz-range-track { height: 10px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
@@ -38,8 +35,8 @@
 .em-hue::-webkit-slider-thumb, .em-alpha::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -2px; } .em-hue, .em-alpha { height: 24px; }
 /* Wide screens: panels sit beside the canvas and slide by width. Tablets: they lie over it. Phones: they are drawers from the bottom. */
 .em-side { display: none; } @media (min-width: 1024px) { .em-side { display: flex; transition: width 200ms cubic-bezier(.32, .72, 0, 1); overflow: hidden; } .em-left { width: max(256px, var(--lw)); } .em-right { width: var(--rw); } .em-side > * { min-width: 256px; } .em-side[data-open='false'] { width: 0; visibility: hidden; transition: width 200ms cubic-bezier(.32, .72, 0, 1), visibility 0s 200ms; } .em-app:has(.em-grip:active) .em-side, .em-app[data-still-panels] .em-side { transition: none; } }
-@media (max-width: 1023px) { .em-side[data-small] { display: flex; position: absolute; z-index: 40; top: 0; bottom: 0; width: 300px; box-shadow: 0 0 40px rgb(0 0 0 / .35); animation: em-over 220ms cubic-bezier(.32, .72, 0, 1); } .em-left[data-small] { left: 0; } .em-right[data-small] { right: 0; } }
-@media (max-width: 767px) { .em-side[data-small] { inset: auto 0 0 0; width: auto; height: 62%; border-radius: 16px 16px 0 0; overflow: hidden; border-top: 1px solid var(--color-line-strong); animation-name: em-rise; } }
+@media (max-width: 1023px) { .em-side[data-small] { display: flex; position: absolute; z-index: 40; top: 0; bottom: 0; width: 300px; box-shadow: 0 0 40px rgb(0 0 0 / .35); animation: em-over 220ms cubic-bezier(.32, .72, 0, 1); } .em-left[data-small] { left: 60px; } .em-right[data-small] { right: 0; } }
+@media (max-width: 767px) { .em-side.em-side[data-small] { inset: auto 0 0 0; width: auto; height: 62%; border-radius: 16px 16px 0 0; overflow: hidden; border-top: 1px solid var(--color-line-strong); animation-name: em-rise; } }
 @keyframes em-over { from { opacity: 0; } } @keyframes em-rise { from { transform: translateY(100%); } }
 /* Room around the email on every side, so it can be moved and stays in the middle. */
 .em-desk { display: flex; justify-content: center; width: max-content; min-width: 100%; padding: 52px 40px 120px; } @media (max-width: 767px) { .em-desk { padding: 40px 0 96px; } }
@@ -76,9 +73,14 @@
 /* A template card scrolls through the whole email while the pointer rests on it. */
 .em-peek img { transition: transform 700ms var(--ease-out); } @media (hover: hover) and (prefers-reduced-motion: no-preference) { .group:hover .em-peek img { transform: translateY(calc(-100% + var(--peek, 125cqw))); transition: transform 5s cubic-bezier(.4, 0, .5, 1) 250ms; } } .em-peek { container-type: inline-size; }
 @media (hover: hover) { .em-tip-r::after { top: 50%; left: calc(100% + 9px); transform: translate(-3px, -50%); } .em-tip-r:hover::after, .em-tip-r:focus-visible::after { transform: translate(0, -50%); } }
-/* The global rail follows the theme of the editor while the editor is open. */
-[data-rail='dark'] .g-rail { color: var(--color-ink); } [data-rail='dark'] .g-rail .nav[aria-current='page'] { background: #40201a; } [data-rail='dark'] .g-rail .g-dim svg { filter: invert(.85) hue-rotate(180deg); }
 /* Actions on a template card, above the caption. */
-.em-acts { bottom: 60px; } @media (hover: hover) { .em-acts { opacity: 0; transform: translateY(4px); transition: opacity 140ms, transform 180ms var(--ease-out); } .group:hover .em-acts, .group:focus-within .em-acts { opacity: 1; transform: none; } }
+.em-acts { bottom: 56px; } @media (hover: hover) { .em-acts { opacity: 0; transform: translateY(4px); transition: opacity 140ms, transform 180ms var(--ease-out); } .group:hover .em-acts, .group:focus-within .em-acts { opacity: 1; transform: none; } }
 .em-props label.text-sm { font-size: 12px; color: var(--color-muted); min-height: 28px; }
 .em-sec:has(> .em-node > .em-bar) > .em-plus:not([data-end]) { opacity: 0; pointer-events: none; }
+/* Handles on the canvas. They keep their size at every zoom, and are larger to hit than to see. */
+.em-pull { position: absolute; z-index: 19; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px var(--color-accent); touch-action: none; } .em-pull::before { content: ''; position: absolute; inset: -7px; }
+.em-pull[data-pull='side'] { width: 6px; height: 22px; margin: -11px 0 0 -3px; border-radius: 3px; cursor: ew-resize; } .em-pull[data-pull='down'] { width: 22px; height: 6px; margin: -3px 0 0 -11px; border-radius: 3px; cursor: ns-resize; } .em-pull[data-pull='se'] { cursor: nwse-resize; } .em-pull[data-pull='sw'] { cursor: nesw-resize; }
+.em-split { position: absolute; z-index: 15; top: 0; bottom: 0; right: calc(-6px * var(--z)); width: calc(12px * var(--z)); cursor: col-resize; touch-action: none; } .em-split::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: calc(1px * var(--z)) dashed #2f7bff; opacity: .55; transition: opacity 120ms; } .em-split:hover::before { opacity: 1; border-left-style: solid; }
+.em-guides { position: fixed; z-index: 60; overflow: hidden; pointer-events: none; } .em-guides i { position: absolute; top: 0; bottom: 0; width: 1px; background: #e5007e; } .em-guides b { position: absolute; padding: 0 7px; border-radius: 5px; background: var(--color-overlay); color: #fff; font: 500 11px/22px var(--font-sans); white-space: nowrap; }
+/* The rail of the editor. The same width and place as the rail of the workspace, with names, because these are tools and not places. */
+.em-rail button { display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; height: 50px; border-radius: 7px; color: var(--color-muted); font: 500 10px/12px var(--font-sans); transition: background-color 120ms, color 120ms; } .em-rail button:hover { color: var(--color-ink); background: var(--color-subtle); } .em-rail button[aria-pressed='true'] { color: var(--color-ink); background: var(--color-subtle); }

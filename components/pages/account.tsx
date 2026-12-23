@@ -6,7 +6,7 @@ import { ApiError, api, app, boot, fail, toast } from '@/lib/client/app';
 import { copyText } from '@/lib/client/files';
 import { EMAIL_LIMITS, PRO_FEATURES, PRO_PRICE } from '@/lib/plans';
 import { data, kb, load } from '@/lib/client/email-data';
-import { Logo } from '../layout/sidebar';
+import { Logo } from '../layout/logo';
 import { Empty, I, Modal, PageHead } from '../ui';
 const val = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>, day = (d: string) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 export function SignIn({ next }: { next: string }) {

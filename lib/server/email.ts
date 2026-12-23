@@ -6,8 +6,8 @@ import { EMAIL_LIMITS } from '@/lib/plans';
 import { needPro, type User } from './auth';
 import { q, tx, type Db } from './db';
 import { HttpError } from './http';
-export const COLS = `id, name, kind, collection, template_id as "templateId", share_token as "shareToken", rev, created_at as "createdAt", updated_at as "updatedAt", doc->>'subject' as subject`;
-export interface DesignRow { id: string; name: string; kind: string; collection: string; templateId: string | null; shareToken: string | null; rev: number; doc: EmailDoc; createdAt: string; updatedAt: string; subject: string }
+export const COLS = `id, name, kind, collection, template_id as "templateId", share_token as "shareToken", archived_at as "archivedAt", rev, created_at as "createdAt", updated_at as "updatedAt", doc->>'subject' as subject`;
+export interface DesignRow { id: string; name: string; kind: string; collection: string; templateId: string | null; shareToken: string | null; archivedAt: string | null; rev: number; doc: EmailDoc; createdAt: string; updatedAt: string; subject: string }
 export const nameSchema = z.string().trim().min(1, 'Give it a name').max(120);
 /** Documents are validated on the way in, and size is capped so one design cannot fill the database. */
 export const docSchema = z.unknown().transform((v, c) => { if (JSON.stringify(v)?.length > 900_000) { c.addIssue({ code: 'custom', message: 'The email is too large to save' }); return z.NEVER; } const r = emailDoc.safeParse(v); if (!r.success) { r.error.issues.slice(0, 3).forEach((i) => c.addIssue({ code: 'custom', message: `${i.path.join('.')}: ${i.message}` })); return z.NEVER; } return cleanDoc(r.data); });

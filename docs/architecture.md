@@ -6,9 +6,12 @@ Email Studio designs emails, checks them, exports them, and hands campaigns to a
 
 | Part | Where |
 | --- | --- |
-| Pages | `app/(shell)/*`, screens in `components/email/pages`, navigation in `components/layout/sidebar.tsx` |
+| Pages | `app/(shell)/*`, screens in `components/email/pages` |
+| Frame around the pages | `components/layout`: `shell.tsx`, `top-bar.tsx`, `rail.tsx`, `notifications.tsx`, `new-email.tsx`. Places and their icons are listed once, in `nav-items.ts` |
+| Theme | `lib/client/theme.ts`, colors in `app/globals.css` |
 | Editor | `components/email/editor.tsx`, `canvas.tsx`, `inspector.tsx`, `panels.tsx`, `picker.tsx`, `color.tsx`, `images.tsx`, `comments.tsx`, `dialogs.tsx`, `ai.tsx` |
-| Design system of the editor | `components/email/email.css`, light and dark through `data-ed` |
+| Styles of the editor | `components/email/email.css` |
+| Sizes pulled on the canvas, and guides | `components/email/resize.tsx` |
 | Presets | `lib/email/presets.ts` (71 blocks, 16 layouts), `looks.ts` (looks, buttons, text styles), `variants.ts` (Change design) |
 | Editor state | `lib/client/email.ts` (document, history, autosave, dragging), `lib/client/email-data.ts` (lists), `lib/client/ai.ts` (chat), `lib/client/email-library.ts` (saved colors, text styles, favorites, saved pictures, recent templates) |
 | Document | `lib/email/schema.ts` (Zod), `ops.ts` (every change), `look.ts` (defaults, measurements, dark mode) |
@@ -37,9 +40,17 @@ Any Google font can be used as `g:Font Name:sans`, `serif` or `mono`. The last p
 
 ## The workspace
 
-The sidebar holds the nine pages: Overview, Emails, Templates, Collections, Brand kit, Saved blocks, Assets, Campaigns and Connections. AI Studio joins them once an AI is connected. On small screens `components/email/nav.tsx` shows them as a strip. `next.config.ts` redirects every address from Gr8r Elements.
+The bar at the top holds the main places: Home, Editor, Templates, Campaigns, AI Studio and Assets, with search, notifications and the account on the right. A rail of icons at the side holds what people work with: Emails, Collections, Brand kit, Saved blocks and Integrations. On a phone both become one list. `next.config.ts` redirects every address from Gr8r Elements.
 
-Emails is one list with filters. A draft is an email without a sent, sending or scheduled campaign. Deleted emails stay in the trash for 30 days. A collection is a row of its own with an optional brand kit, so it can be empty. Its name is also kept on its emails and images.
+New email opens one dialog with every way to begin. It is part of the shell, so `app.set({ creating: true })` opens it from anywhere.
+
+Campaigns has five pages: Campaigns, Audience, Sending platforms, Delivery settings and Integrations. Audience is read live from the connected platform and never stored. `/connections#send` and `/connections#domain` lead to the new pages.
+
+Notifications are worked out from campaigns, connections and unsaved work. There is no table for them, and the time of the last look is kept in the browser.
+
+The application is light by default. Dark and System are choices for the whole application, kept in the browser under `gr8r.theme`. A theme only changes variables on `:root`, and a small script in the shell layout sets it before the first paint. Shared emails and the sign in page for apps stay light.
+
+Emails is one list with filters. A draft is an email without a sent, sending or scheduled campaign. Deleted emails stay in the trash for 30 days. An archived email (`archived_at`) leaves every list except Archived, and archiving changes neither its revision nor its date. Shared lists the emails whose link is on. Favorites are ids in the personal library, under `starred`. A collection is a row of its own with an optional brand kit, so it can be empty. Its name is also kept on its emails and images.
 
 A saved block is added as a linked copy by default. The section then carries `link: { id, rev, at }`. Nothing changes in other emails until a person chooses Update everywhere. That writes the block and every linked email in one transaction, and each email keeps its old state as a version.
 
@@ -51,11 +62,13 @@ On a host without `DATABASE_URL` every route that would write answers 503 with t
 
 ## The editor
 
-The email editor has four parts. In the editor the sidebar is a 56 px rail of icons, on the other pages it shows names. The left panel holds Templates, Blocks, Layers and Assets as tabs (`tools.tsx`), and the Brand kit opens there from the menu. The canvas takes the rest, and the inspector is on the right. Both panels resize and close.
+The email editor has four parts. It takes the whole window, without the bar and rail of the workspace. Its own rail opens Templates, Blocks, Layers, Assets and the Brand kit in the left panel (`tools.tsx`). The canvas takes the rest, and the inspector is on the right. Both panels resize and close.
 
 From 1024 px up the panels sit beside the canvas. Below that they lie over it, and under 768 px they are drawers from the bottom with the tabs in a bar.
 
-The editor theme is Light, Dark or System and only changes CSS variables. It never touches the document. A new email starts white, page and background, at 600 px.
+The theme never touches the document.
+
+A selected picture, image logo or spacer has handles, and so has the line between two columns of a selected section. They snap to the page, to columns and to other pictures, and Alt turns that off. The document changes once, on release, so a pull is one undo step. While a block is dragged, lines mark the column it will land in. A new email starts white, page and background, at 600 px.
 
 Hiding a layer sets `hide: 'all'`. It stays in the design, is faint on the canvas, and `visible()` in `schema.ts` removes it before every check, preview and export. The JSON design file keeps it.
 
@@ -111,9 +124,9 @@ People connect their own key. Supported are OpenAI (Responses API), Anthropic (o
 
 ## MCP, both directions
 
-**Our server** is `/api/mcp/email`, Streamable HTTP, 22 tools. It accepts an API key or OAuth 2.1 with PKCE and dynamic client registration, which Claude and ChatGPT on the web use. It needs Pro. No tool can send email. Campaigns can only be read. `delete_block` answers with what it would delete until it is called again with `confirm: true`. Single tools can be turned off under Connections, and an app then does not see them. Every call is written to the activity list.
+**Our server** is `/api/mcp/email`, Streamable HTTP, 22 tools. It accepts an API key or OAuth 2.1 with PKCE and dynamic client registration, which Claude and ChatGPT on the web use. It needs Pro. No tool can send email. Campaigns can only be read. `delete_block` answers with what it would delete until it is called again with `confirm: true`. Single tools can be turned off under Integrations, and an app then does not see them. Every call is written to the activity list.
 
-**Outside servers** are added under Connections with no sign in, a token, a header or OAuth. Tools are discovered on connect. Read only tools start switched on, others off. A tool that can change something asks for permission on every call, and the answer is only accepted from the signed in owner.
+**Outside servers** are added under Integrations with no sign in, a token, a header or OAuth. Tools are discovered on connect. Read only tools start switched on, others off. A tool that can change something asks for permission on every call, and the answer is only accepted from the signed in owner.
 
 ## Test emails
 

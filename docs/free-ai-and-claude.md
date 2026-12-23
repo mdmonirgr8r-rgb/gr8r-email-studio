@@ -45,7 +45,7 @@ This is for work on the code. The browser alone cannot change the repository. Cl
 
 The browser talks to Ollama directly (`lib/client/ollama.ts`), also on the hosted site. The email goes to no server. Only addresses on this computer or in a private network are accepted.
 
-- A local copy of Gr8r on `localhost` works at once. The hosted site needs `OLLAMA_ORIGINS` set to its address. The Connections page detects this and shows the command.
+- A local copy of Gr8r on `localhost` works at once. The hosted site needs `OLLAMA_ORIGINS` set to its address. The Integrations page detects this and shows the command.
 - Chrome may ask whether the site may reach your local network.
 - Models are read, never downloaded. Memory needs are an estimate: file size plus a fifth, plus 1 GB.
 - Models that run on Ollama's cloud are left out.

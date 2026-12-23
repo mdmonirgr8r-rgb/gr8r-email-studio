@@ -1,2 +1,3 @@
 import { Shell } from '@/components/layout/shell';
-export default function Layout({ children }: { children: React.ReactNode }) { return <Shell>{children}</Shell>; }
+import { THEME_SCRIPT } from '@/lib/theme-script';
+export default function Layout({ children }: { children: React.ReactNode }) { return <><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><Shell>{children}</Shell></>; }

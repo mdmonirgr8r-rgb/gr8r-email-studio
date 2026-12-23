@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* New application frame: a bar with the main places, search, notifications and account, and a rail of Gr8r icons. Light by default, with Dark and System for the whole application.
+* Home is a workspace: recent emails with search, order and list view, folders, collections and a short row of templates. The banner is gone.
+* New email is one dialog with eleven ways to begin.
+* Templates is a marketplace with featured, trending, new, free and premium shelves and eleven categories. Trending shows only what has really been used.
+* Emails can be archived and marked as favorites, and Shared lists the ones whose link is on. Migration `0002_archive` adds one empty column.
+* Audience, Sending platforms, Delivery settings and Integrations are pages of their own. The old addresses still work.
+* The editor has its own rail. Pictures, image logos, spacers and columns can be pulled to size on the canvas, with guides.
+
 ## 1.0.0
 
 First version as a product of its own, taken from Gr8r Elements at commit `7f39e5b`.

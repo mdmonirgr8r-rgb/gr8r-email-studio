@@ -9,14 +9,14 @@ import * as ops from '@/lib/email/ops';
 import { groundOf, secBg } from '@/lib/email/look';
 import { luma, type Block, type EmailDoc, type Section, type Theme } from '@/lib/email/schema';
 import type { Place } from '@/lib/email/ops';
-export interface DesignMeta { id: string; name: string; kind: 'design' | 'template'; collection: string; templateId: string | null; shareToken: string | null; subject: string; updatedAt: string; createdAt: string; local?: boolean; /** Not saved anywhere yet. */ fresh?: boolean; deletedAt?: string }
+export interface DesignMeta { id: string; name: string; kind: 'design' | 'template'; collection: string; templateId: string | null; shareToken: string | null; subject: string; updatedAt: string; createdAt: string; local?: boolean; /** Not saved anywhere yet. */ fresh?: boolean; deletedAt?: string; archivedAt?: string | null }
 export interface Design extends DesignMeta { doc: EmailDoc; rev: number }
 export type Drop = { place: Place; x: number; y: number; w: number; box?: boolean } | null;
 export type Payload = { ids?: string[]; make?: () => Block[] | Section[]; label: string; sections: boolean };
 /** The picker that adds things. `at` is where a small menu opens first, `tab` is the open dialog. */
 export interface Picker { place: Place; at?: { x: number; y: number }; tab?: 'layouts' | 'designs' | 'blocks' | 'saved'; swap?: string }
 /** How this person likes the editor. Kept in the browser. */
-export const ui = createStore({ mode: 'advanced' as 'quick' | 'advanced', theme: 'system' as 'light' | 'dark' | 'system', leftW: 272, rightW: 296, leftOpen: true, rightOpen: true, /** Saved blocks are added as linked copies. */ follow: true }, { key: 'gr8r.email.workspace', keys: ['mode', 'theme', 'leftW', 'rightW', 'leftOpen', 'rightOpen', 'follow'] });
+export const ui = createStore({ mode: 'advanced' as 'quick' | 'advanced', leftW: 272, rightW: 296, leftOpen: true, rightOpen: true, /** Saved blocks are added as linked copies. */ follow: true }, { key: 'gr8r.email.workspace', keys: ['mode', 'leftW', 'rightW', 'leftOpen', 'rightOpen', 'follow'] });
 export const setView = (view: 'd' | 't' | 'm') => ed.set({ view, mobile: view === 'm' });
 /** Opens a panel. Where there is room for one only, the other one makes way. */
 export const showSide = (k: 'left' | 'right') => { ui.set(k === 'left' ? { leftOpen: true } : { rightOpen: true }); if (ed.get().slim !== k) ed.set({ slim: k }); };

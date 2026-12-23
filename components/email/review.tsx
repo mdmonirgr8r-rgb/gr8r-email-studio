@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client/app';
 import { ago } from '@/lib/client/email-data';
-import { Logo } from '../layout/sidebar';
+import { Logo } from '../layout/logo';
 import { Segmented } from '../ui';
 interface Note { id: string; author: string; body: string; done: boolean; createdAt: string }
 /** What a reviewer sees: the finished email, view only, and the comments. */

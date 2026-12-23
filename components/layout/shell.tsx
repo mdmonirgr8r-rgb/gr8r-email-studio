@@ -1,20 +1,24 @@
 'use client';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { app, boot } from '@/lib/client/app';
-import { WorkspaceFrame } from '../email/nav';
+import { useApplyTheme } from '@/lib/client/theme';
 import { I, Toasts } from '../ui';
-import { isEditor, Logo, Sidebar } from './sidebar';
+import { NewEmail } from './new-email';
+import { isEditor } from './nav-items';
+import { Drawer, Rail } from './rail';
+import { TopBar } from './top-bar';
+/** Browser mode, said once and in plain words. Nothing pretends to be saved in an account while it is on. */
+const BrowserMode = () => <p role="alert" className="flex shrink-0 items-center gap-2 border-b border-note-line bg-note px-4 py-1.5 text-xs text-note-ink md:h-7 md:py-0"><I n="alert-triangle" size={14} /><span className="md:truncate"><b className="font-semibold">Browser mode.</b> This server has no database, so accounts are off. Emails you make stay in this browser and are gone if you clear its data.</span></p>;
+/** Lists use the width of the window. Pages made of text and forms stay narrow enough to read. */
+const WIDE = /^\/($|emails|templates|assets|collections|blocks|editor|signin)/;
+/** One frame for the whole application: a bar at the top and a rail at the side. The editor brings its own bar and rail and takes the full window. */
 export function Shell({ children }: { children: ReactNode }) {
-  useEffect(() => { boot(); }, []);
-  const full = isEditor(usePathname()), storage = app.use((s) => s.storage);
-  return <div className="flex min-h-dvh"><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-accent-strong focus:px-3 focus:py-2 focus:text-white">Skip to content</a><Sidebar /><div className="flex min-w-0 flex-1 flex-col">{!storage && <p role="alert" className="flex shrink-0 items-center gap-2 border-b border-[#f3c9bf] bg-[#fdf1ee] px-4 py-2 text-xs text-[#7a1c0b]"><I n="alert-triangle" size={14} />This server has no database, so accounts are off and nothing is saved here. Emails you make stay in this browser.</p>}{!full && <TopBar />}<main id="main" tabIndex={-1} className={`outline-none ${full ? 'flex min-h-0 flex-1 flex-col' : 'w-full'}`}><WorkspaceFrame>{children}</WorkspaceFrame></main></div><Toasts /></div>;
+  useEffect(() => { boot(); }, []); useApplyTheme();
+  const path = usePathname(), full = isEditor(path), storage = app.use((s) => s.storage);
+  return <div className={`flex flex-col ${full ? 'h-dvh' : 'min-h-dvh'}`} style={{ '--top': storage ? '48px' : '76px' } as never}><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-accent-strong focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
+    {full ? !storage && <BrowserMode /> : <div className="sticky top-0 z-40"><TopBar />{!storage && <BrowserMode />}</div>}
+    <div className="flex min-h-0 flex-1">{!full && <Suspense fallback={<span className="hidden w-[52px] shrink-0 border-r border-line md:block" />}><Rail /></Suspense>}<main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${full ? 'flex min-h-0 flex-col' : ''}`}>{full ? children : <div className={`w-full px-4 pt-5 pb-20 sm:px-6 lg:px-8 ${WIDE.test(path) ? 'max-w-[1680px]' : 'max-w-[1120px]'}`}>{children}</div>}</main></div>
+    <Drawer /><NewEmail /><Toasts /></div>;
 }
-export const MenuButton = () => <button className="btn btn-ghost btn-icon lg:hidden" aria-label="Open navigation" onClick={() => app.set({ drawer: true })}><I n="menu" size={18} /></button>;
-function TopBar() {
-  const router = useRouter(), [q, setQ] = useState(''), ref = useRef<HTMLInputElement>(null);
-  useSlash(ref);
-  return <div className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-white/85 px-3 backdrop-blur-xl sm:px-8"><MenuButton /><Link href="/" className="lg:hidden" aria-label="Gr8r Email Studio home"><Logo /></Link><form role="search" className="relative w-full max-w-[420px]" onSubmit={(e) => { e.preventDefault(); router.push(`/emails?q=${encodeURIComponent(q)}`); }}><span className="pointer-events-none absolute top-2 left-2.5 text-muted"><I n="search" /></span><input ref={ref} type="search" aria-label="Search emails and templates" placeholder="Search emails and templates" className="field h-8 pr-8 pl-8" value={q} onChange={(e) => setQ(e.target.value)} /><kbd className="pointer-events-none absolute top-1.5 right-2 hidden rounded border border-line px-1.5 text-2xs text-muted sm:block">/</kbd></form></div>;
-}
-export function useSlash(ref: React.RefObject<HTMLInputElement | null>) { useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === '/' && !e.metaKey && !e.ctrlKey && !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); ref.current?.focus(); ref.current?.select(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [ref]); }
+export const MenuButton = () => <button className="btn btn-ghost btn-icon md:hidden" aria-label="Open navigation" onClick={() => app.set({ drawer: true })}><I n="menu" size={18} /></button>;

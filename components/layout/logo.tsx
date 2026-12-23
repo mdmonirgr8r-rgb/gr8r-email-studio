@@ -1,0 +1,1 @@
+export const Logo = ({ size = 26 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0"><rect width="32" height="32" rx="9" fill="#FE370B" /><path d="M9 7v11a7 7 0 0 0 7 7h7v-5.500h-6A2.500 2.500 0 0 1 14.500 17V7Z" fill="#fff" /><circle cx="21" cy="11" r="4" fill="#FFF0EC" /></svg>;

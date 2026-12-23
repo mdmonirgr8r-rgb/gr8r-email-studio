@@ -3,8 +3,8 @@ import { createStore } from './store';
 import type { Plan } from '@/lib/plans';
 export interface Account { id: string; email: string; name: string; plan: Plan; createdAt: string; planUntil: string | null; billing: boolean; testing?: boolean; canTest?: boolean }
 export interface Toast { id: number; text: string; tone: 'ok' | 'bad' | 'plain'; action?: { label: string; href?: string; run?: () => void } }
-export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, toasts: [] as Toast[], drawer: false });
-export const local = createStore({ emailRows: false }, { key: 'gr8r.email.local', keys: ['emailRows'] });
+export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, toasts: [] as Toast[], drawer: false, /** The New email dialog. */ creating: false });
+export const local = createStore({ emailRows: false, /** Someone who closed Getting started does not need it again. */ guideOff: false, /** When notifications were last looked at. */ seen: 0 }, { key: 'gr8r.email.local', keys: ['emailRows', 'guideOff', 'seen'] });
 
 let n = 0;
 export function toast(text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) { const id = ++n; app.set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text).slice(-2), { id, text, tone, action }] })); setTimeout(() => dismiss(id), action || tone === 'bad' ? 7000 : 2800); }
