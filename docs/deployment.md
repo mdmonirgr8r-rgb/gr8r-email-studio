@@ -22,7 +22,7 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 
 With `GR8R_STAGE=staging` a Preview shows **Open demo**. One click opens a Pro account without an email or a password, and each visitor gets their own. It answers 404 in production and wherever live Stripe keys are set.
 
-The same setting lets a Preview run without `DATABASE_URL`. Work is then kept in the memory of the server, every page says that it can disappear, and nobody can register. Set `DATABASE_URL` and the demo stays, with work that lasts.
+The same setting lets a Preview run without `DATABASE_URL`. Work is then kept in the memory of the server and shared between servers through Vercel's Runtime Cache for up to a day. Every page says that it can disappear, and nobody can register. Set `DATABASE_URL` and the demo stays, with work that lasts.
 
 ## Two safety locks
 

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { log, reason } from './log';
+import { storageMode } from './storage';
 export class HttpError extends Error { constructor(public status: number, message: string, public code = 'error', public headers: Record<string, string> = {}) { super(message); } }
 export const json = (data: unknown, init?: ResponseInit) => NextResponse.json(data, init);
 type Handler<C> = (req: Request, ctx: C) => Promise<Response>;
@@ -13,7 +14,7 @@ export const route = <C = { params: Promise<Record<string, string>> }>(fn: Handl
       const origin = req.headers.get('origin');
       if (origin && new URL(origin).host !== (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) throw new HttpError(403, 'Cross-origin request refused.', 'forbidden');
     }
-    return await fn(req, ctx);
+    const r = await fn(req, ctx); if (!['GET', 'HEAD'].includes(req.method) && storageMode() === 'demo') { const { guestIn, push } = await import('./demo-store'), who = guestIn(req); if (who) await push(who.id); } return r;
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message, code: e.code }, { status: e.status, headers: e.headers });
     if (e instanceof z.ZodError) return json({ error: e.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('. '), code: 'invalid' }, { status: 400 });

@@ -28,6 +28,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.7",
     "fflate": "^0.8.4",
     "geist": "^1.10.0",
     "gifenc": "^1.0.3",

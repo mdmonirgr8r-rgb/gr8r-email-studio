@@ -58,7 +58,7 @@ A saved block is added as a linked copy by default. The section then carries `li
 
 A save is a database transaction that writes the email and its version, and it counts only when `rev` matches. The editor says Saved after the server has confirmed that. Until then a copy of the work is in IndexedDB. When a save fails, a banner stays until it works, with Try again and Save as new email. When the page is opened again and the copy is newer than the server, the person chooses between the two.
 
-On a host without `DATABASE_URL` every route that would write answers 503 with the code `storage`. Nothing falls back to the disk of the server, which hosts empty at any time.
+On a host without `DATABASE_URL` every route that would write answers 503 with the code `storage`. Nothing falls back to the disk of the server, which hosts empty at any time. The one exception is a private test site in demo mode, see `lib/server/demo-store.ts` and [deployment.md](deployment.md).
 
 ## The editor
 
