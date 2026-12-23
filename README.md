@@ -14,7 +14,7 @@ Design emails in a visual editor, keep them on brand, check them, export them, a
 
 ## Start
 
-Node 22 or newer. Nothing else: without `DATABASE_URL` it runs on an embedded PostgreSQL in `.data`.
+Node 22. Nothing else: without `DATABASE_URL` it runs on an embedded PostgreSQL in `.data`.
 
 ```bash
 npm install
