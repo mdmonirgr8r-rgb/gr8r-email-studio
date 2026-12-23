@@ -8,7 +8,7 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Its own | Its own, another one | PostgreSQL. A production build stops without it |
 | `CREDENTIALS_KEY` | Its own | Its own | Seals the keys people save. `openssl rand -base64 32`. If it is lost, everyone connects again |
-| `BLOB_READ_WRITE_TOKEN` or `S3_*` | Its own | Its own | Uploaded images. Without either they are kept in the database |
+| `BLOB_STORE_ID` (set by Vercel when a Blob store is connected), `BLOB_READ_WRITE_TOKEN` or `S3_*` | Its own | Its own | Uploaded images. Without either they are kept in the database |
 | `CRON_SECRET` | | Yes | Lets Vercel start the daily job. `openssl rand -hex 32` |
 | `APP_URL` | | Yes | Public address. Images in sent emails use it |
 | `MAIL_PROVIDER`, `MAIL_KEY`, `MAIL_FROM` | Optional | Optional | Test emails to the own address, and address confirmation |

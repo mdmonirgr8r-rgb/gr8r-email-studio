@@ -6,7 +6,8 @@ import { HttpError } from './http';
  */
 export type Store = 'db' | 's3' | 'blob';
 const e = process.env;
-export const fileStore = (): Store => (e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY ? 's3' : e.BLOB_READ_WRITE_TOKEN ? 'blob' : 'db');
+/** A store connected in Vercel sets BLOB_STORE_ID, and the deployment signs in by itself. An older connection sets a token. */
+export const fileStore = (): Store => (e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY ? 's3' : e.BLOB_READ_WRITE_TOKEN || e.BLOB_STORE_ID ? 'blob' : 'db');
 const hex = (v: string | Uint8Array) => createHash('sha256').update(v).digest('hex'), mac = (k: Buffer | string, v: string) => createHmac('sha256', k).update(v).digest(), enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 /** AWS Signature Version 4 for one request. */
 export function sign(o: { method: string; url: URL; headers: Record<string, string>; body: Uint8Array | string; region: string; key: string; secret: string; at?: Date; service?: string }): Record<string, string> {
