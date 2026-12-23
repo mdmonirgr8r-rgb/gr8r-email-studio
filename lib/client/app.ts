@@ -1,0 +1,19 @@
+'use client';
+import { createStore } from './store';
+import type { Plan } from '@/lib/plans';
+export interface Account { id: string; email: string; name: string; plan: Plan; createdAt: string; planUntil: string | null; billing: boolean; testing?: boolean; canTest?: boolean }
+export interface Toast { id: number; text: string; tone: 'ok' | 'bad' | 'plain'; action?: { label: string; href?: string; run?: () => void } }
+export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, toasts: [] as Toast[], drawer: false });
+export const local = createStore({ emailRows: false }, { key: 'gr8r.email.local', keys: ['emailRows'] });
+
+let n = 0;
+export function toast(text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) { const id = ++n; app.set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text).slice(-2), { id, text, tone, action }] })); setTimeout(() => dismiss(id), action || tone === 'bad' ? 7000 : 2800); }
+export const dismiss = (id: number) => app.set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+export class ApiError extends Error { constructor(public status: number, message: string, public code: string) { super(message); } }
+export async function api<T = Record<string, unknown>>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  let r: Response; try { r = await fetch(`/api/${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : undefined, body: data ? JSON.stringify(data) : undefined }); } catch { throw new ApiError(0, 'You appear to be offline. Nothing was changed.', 'offline'); }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(r.status, d.error ?? 'Request failed.', d.code ?? 'error'); return d;
+}
+/** Show the server's own message, with the step that resolves it. */
+export function fail(e: unknown) { const x = e instanceof ApiError ? e : null; toast(x?.message ?? (e instanceof Error ? e.message : 'That did not work.'), 'bad', x?.code === 'upgrade' ? { label: 'See Pro', href: '/pro' } : x?.code === 'signin' ? { label: 'Sign in', href: '/signin' } : undefined); }
+export async function boot() { try { const s = await api<{ user: Account | null; storage?: boolean }>('state'); app.set({ user: s.user, storage: s.storage !== false, ready: true }); } catch (e) { app.set({ ready: true }); fail(e); } }

@@ -1,0 +1,19 @@
+/** Imitates what a mail app keeps and drops, following its documented CSS support. It runs in this browser, so it is a simulation and never proof. */
+export const CLIENTS = [
+  { id: 'none', name: 'Browser', view: '', note: 'The finished file, as this browser draws it.' },
+  { id: 'gmail', name: 'Gmail on the web', view: 'desktop', note: 'Web fonts are not loaded and dark mode styles are ignored.' },
+  { id: 'gmail-app', name: 'Gmail app', view: 'mobile', note: 'Web fonts are not loaded. In dark mode the app recolors light emails itself, which is imitated here.' },
+  { id: 'apple', name: 'Apple Mail', view: 'desktop', note: 'Shows web fonts, dark mode styles, shadows and gradients.' },
+  { id: 'iphone', name: 'iPhone Mail', view: 'mobile', note: 'Shows web fonts and dark mode styles.' },
+  { id: 'outlook', name: 'Outlook for Windows, classic', view: 'desktop', note: 'Drawn with Word. No rounded corners, shadows, gradients or web fonts, and GIFs show a still image.' },
+  { id: 'outlook-web', name: 'New Outlook and Outlook.com', view: 'desktop', note: 'No web fonts. Its own dark mode changes light backgrounds, which is imitated here.' },
+  { id: 'yahoo', name: 'Yahoo Mail', view: 'desktop', note: 'Web fonts are not loaded and dark mode styles are ignored.' },
+] as const;
+export type ClientId = (typeof CLIENTS)[number]['id'];
+/** `light` and `dark` are the two files the server compiled. */
+export function simulate(light: string, dark: string, id: ClientId, isDark: boolean): string {
+  if (id === 'none' || id === 'apple' || id === 'iphone') return isDark ? dark : light; let h = light;
+  const drop = (s: string) => s.replace(/<link[^>]*fonts\.googleapis[^>]*>/gi, '').replace(/@import url\([^)]*\);?/gi, ''); h = drop(h);
+  if (id === 'outlook') { h = h.replace(/<!--\[if !mso\]><!-->[\s\S]*?<!--<!\[endif\]-->/g, '').replace(/<!--\[if (?:mso|gte mso \d+|\(?mso\)?[^\]]*)\]>([\s\S]*?)<!\[endif\]-->/g, (_, x: string) => x.replace(/<xml\b[\s\S]*?<\/xml>/gi, '').replace(/<\/?(v|o|w):[^>]*>/g, '')).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); h = h.replace('</head>', '<style>*{border-radius:0!important;box-shadow:none!important;background-image:none!important;opacity:1!important}.only-m{display:none!important}</style></head>'); return h; }
+  h = h.replace(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); if (isDark && (id === 'gmail-app' || id === 'outlook-web')) h = h.replace('</head>', '<style>html{background:#fff;filter:invert(.9) hue-rotate(180deg)}img,video,[style*="background-image"],[background]{filter:invert(1.1) hue-rotate(180deg)}</style></head>'); return h;
+}

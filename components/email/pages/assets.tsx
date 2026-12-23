@@ -1,0 +1,26 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, fail, toast } from '@/lib/client/app';
+import { data, kb, load, type Asset } from '@/lib/client/email-data';
+import { copyText } from '@/lib/client/files';
+import { mk } from '@/lib/email/presets';
+import { wrap } from '@/lib/email/ops';
+import { blankDoc } from '@/lib/email/schema';
+import { Modal, PageHead } from '../../ui';
+import { ImageSources, removeAsset, type Picked } from '../images';
+import { useStart } from './shared';
+import '../email.css';
+/** The same library as in the editor, with room to look around and to manage uploads. */
+/** Name, description, folder, collection and use of one upload. */
+function Details({ a, onClose, onUse }: { a: Asset; onClose: () => void; onUse: (a: Asset) => void }) {
+  const [v, setV] = useState({ name: a.name, alt: a.alt, folder: a.folder, collection: a.collection }), [uses, setUses] = useState<{ id: string; name: string }[] | null>(null), [busy, setBusy] = useState(false), cols = data.use((s) => s.collections) ?? [], folders = [...new Set(data.get().assets?.map((x) => x.folder).filter(Boolean) ?? [])]; useEffect(() => { load('collections'); api<{ uses: NonNullable<typeof uses> }>(`email/assets?used=${a.id}`).then((r) => setUses(r.uses), () => setUses([])); }, [a.id]);
+  const save = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); try { const { asset } = await api<{ asset: Asset }>('email/assets', 'PATCH', { id: a.id, ...v }); data.set((s) => ({ assets: s.assets?.map((x) => (x.id === a.id ? asset : x)) ?? null })); toast('Saved'); onClose(); } catch (x) { fail(x); } finally { setBusy(false); } }, field = (k: 'name' | 'alt' | 'folder', l: string, ph = '', max = 80) => <div><label className="label" htmlFor={`as-${k}`}>{l}</label><input id={`as-${k}`} className="field" maxLength={max} placeholder={ph} list={k === 'folder' ? 'as-folders' : undefined} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>;
+  return <form className="grid gap-4 sm:grid-cols-2" onSubmit={save}><div><div className="checker grid h-[220px] place-items-center rounded-lg"><img src={a.src} alt={a.alt} className="max-h-[210px] max-w-[94%]" /></div><p className="hint mt-2">{a.w} x {a.h} px, {kb(a.size)}</p><section aria-label="Used in" className="mt-3 text-xs"><h3 className="font-semibold">Used in</h3>{!uses ? <p role="status" className="mt-1 text-muted">Loading</p> : uses.length ? <ul className="mt-1 grid max-h-[110px] gap-1 overflow-y-auto">{uses.map((u) => <li key={u.id}><Link className="underline" href={`/editor/${u.id}`}>{u.name}</Link></li>)}</ul> : <p className="mt-1 text-muted">No email yet.</p>}</section></div>
+    <div className="grid content-start gap-3">{field('name', 'Name')}{field('alt', 'Alt text', 'What the picture shows', 400)}{field('folder', 'Folder', 'For example Logos', 60)}<datalist id="as-folders">{folders.map((x) => <option key={x} value={x} />)}</datalist><div><label className="label" htmlFor="as-c">Collection</label><select id="as-c" className="field" value={v.collection} onChange={(e) => setV({ ...v, collection: e.target.value })}><option value="">None</option>{cols.map((c) => <option key={c.id}>{c.name}</option>)}</select></div><div className="flex flex-wrap gap-2"><button className="btn btn-dark flex-1" disabled={busy || !v.name.trim()}>{busy ? 'Saving' : 'Save'}</button><button type="button" className="btn btn-line" onClick={() => onUse(a)}>Use in a new email</button><button type="button" className="btn btn-line" onClick={() => copyText(a.url ?? `${location.origin}${a.src}`, 'Address copied')}>Copy address</button><button type="button" className="btn btn-bad" onClick={async () => { if (await removeAsset(a)) onClose(); }}>Delete</button></div></div></form>;
+}
+export function Assets() {
+  const [p, setP] = useState<Picked | null>(null), [one, setOne] = useState<Asset | null>(null), { busy, start } = useStart(), use = (x: Picked) => start({ doc: { ...blankDoc(), sections: [{ ...wrap([mk('image', { src: x.src, alt: x.alt ?? '', ratio: x.ratio && Math.round(x.ratio * 1000) / 1000, w: x.w })]), name: 'Image', pad: [32, 40, 32, 40] }] } }), full = (s: string) => (s.startsWith('/') ? `${location.origin}${s}` : s);
+  return <><PageHead title="Assets" note="Pictures, icons, illustrations, logos and GIFs for your emails. Everything here is also in the editor, under Assets." /><ImageSources onPick={setP} manage={setOne} /><Modal open={!!one} onClose={() => setOne(null)} title={one?.name ?? 'Image'} wide>{one && <Details key={one.id} a={one} onClose={() => setOne(null)} onUse={(a) => use({ src: a.src, alt: a.alt, ratio: a.w / a.h })} />}</Modal>
+    <Modal open={!!p} onClose={() => setP(null)} title={p?.alt || 'Image'}>{p && <><div className="checker grid h-[240px] place-items-center rounded-lg"><img src={p.src} alt={p.alt ?? ''} className="max-h-[220px] max-w-[92%]" style={{ width: p.w }} /></div><div className="mt-4 flex gap-2"><button className="btn btn-line flex-1" onClick={() => copyText(full(p.src), 'Address copied')}>Copy address</button><button className="btn btn-dark flex-1" disabled={!!busy} onClick={() => use(p)}>Use in a new email</button></div></>}</Modal></>;
+}

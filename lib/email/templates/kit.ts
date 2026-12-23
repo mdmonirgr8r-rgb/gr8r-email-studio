@@ -1,0 +1,24 @@
+import { ART_MAP, artSrc } from '../art';
+import type { Block, BlockOf, BlockType, Column, EmailDoc, Pad, Palette, Section, Theme } from '../schema';
+/** Shorthand for writing templates. Every template is a plain function that returns an ordinary document. */
+let n = 0; const id = (p: string) => `${p}${(++n).toString(36)}`;
+type X<T extends BlockType> = Partial<Omit<BlockOf<T>, 'id' | 'type'>>;
+const mk = <T extends BlockType>(type: T, x: object) => ({ id: id('b'), type, ...x }) as BlockOf<T>;
+export const go = (path = '') => `https://example.com/${path}`;
+export const H = (html: string, x: X<'heading'> = {}) => mk('heading', { html, ...x }), T = (html: string, x: X<'text'> = {}) => mk('text', { html, ...x });
+export const I = (art: string, x: X<'image'> = {}) => { const a = ART_MAP.get(art); if (!a) throw new Error(`No artwork called ${art}`); return mk('image', { src: artSrc(art), alt: a.alt, ratio: Math.round((a.w / a.h) * 1000) / 1000, ...x }); };
+export const B = (label: string, path: string, x: X<'button'> = {}) => mk('button', { label, href: path.includes(':') || path.includes('{{') ? path : go(path), ...x });
+export const HR = (x: X<'divider'> = {}) => mk('divider', x), SP = (h: number) => mk('spacer', { h }), LOGO = (text: string, x: X<'logo'> = {}) => mk('logo', { text, href: go(), ...x });
+export const NAV = (items: string[], x: X<'menu'> = {}) => mk('menu', { items: items.map((label) => ({ label, href: go(label.toLowerCase().replace(/\W+/g, '-')) })), ...x });
+export const SOC = (nets: BlockOf<'social'>['items'][number]['net'][], x: X<'social'> = {}) => mk('social', { items: nets.map((net) => ({ net, href: net === 'website' ? go() : `https://${net === 'x' ? 'x' : net}.com/example` })), ...x });
+export const TAB = (rows: string[][], x: X<'table'> = {}) => mk('table', { rows, ...x }), BAR = (value: number, x: X<'progress'> = {}) => mk('progress', { value, ...x }), CD = (alt: string, x: X<'countdown'> = {}) => mk('countdown', { to: new Date(Math.ceil((Date.now() + 2 * 864e5) / 36e5) * 36e5).toISOString(), alt, ...x });
+type SX = Partial<Omit<Section, 'id' | 'cols' | 'name'>>; type CX = Partial<Omit<Column, 'id' | 'blocks' | 'w'>>;
+export const C = (w: number, x: CX, ...blocks: Block[]): Column => ({ id: id('c'), w, ...x, blocks });
+export const ONE = (name: string, x: SX, ...blocks: Block[]): Section => ({ id: id('s'), name, ...x, cols: [C(100, {}, ...blocks)] });
+export const ROW = (name: string, x: SX, ...cols: Column[]): Section => ({ id: id('s'), name, ...x, cols });
+export const Z: Pad = [0, 0, 0, 0], pd = (t: number, r = t, b = t, l = r): Pad => [t, r, b, l];
+export const colors = (canvas: string, paper: string, ink: string, muted: string, accent: string, onaccent: string, tint: string, line: string): Palette => ({ canvas, paper, ink, muted, accent, onaccent, tint, line });
+export const theme = (c: Palette, heading: string, body: string, x: Partial<Theme> = {}): Theme => ({ colors: c, heading, body, size: 16, width: 600, radius: 4, ...x });
+export const doc = (t: Theme, m: { subject: string; pre: string; from: string; kind?: EmailDoc['kind'] }, ...sections: Section[]): EmailDoc => ({ v: 1, kind: m.kind ?? 'marketing', subject: m.subject, preheader: m.pre, sender: { name: m.from, email: '', replyTo: '' }, theme: t, sections });
+export const UNSUB = '<a href="{{unsubscribe_url}}">Unsubscribe</a>', PREFS = '<a href="{{preferences_url}}">Change what you receive</a>';
+export const fresh = () => { n = 0; };

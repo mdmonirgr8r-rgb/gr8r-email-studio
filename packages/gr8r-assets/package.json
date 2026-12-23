@@ -1,0 +1,1 @@
+{ "name": "@gr8rstudio/assets", "version": "1.0.0", "private": true, "type": "module", "license": "SEE LICENSE IN LICENSE.md", "exports": { "./core": "./core/index.ts", "./illustrations": "./illustrations/index.ts", "./tokens.css": "./tokens.css" }, "sideEffects": false }

@@ -1,0 +1,3 @@
+/** One line of JSON for each event, so any log service can filter by field. Never pass a key, an address or the text of an email. */
+export function log(level: 'info' | 'warn' | 'error', event: string, data: Record<string, unknown> = {}) { const line = JSON.stringify({ at: new Date().toISOString(), app: 'gr8r-email-studio', level, event, release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7), ...data }); (level === 'error' ? console.error : level === 'warn' ? console.warn : console.log)(line); }
+export const reason = (e: unknown) => (e instanceof Error ? { error: e.message.slice(0, 500), at_code: e.stack?.split('\n')[1]?.trim().slice(0, 200) } : { error: String(e).slice(0, 500) });

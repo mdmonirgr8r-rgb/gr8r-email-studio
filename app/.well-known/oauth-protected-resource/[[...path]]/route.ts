@@ -1,0 +1,3 @@
+import { appUrl, HttpError, json, route } from '@/lib/server/http';
+import { RESOURCE } from '@/lib/server/oauth';
+export const GET = route(async (req, c: { params: Promise<{ path?: string[] }> }) => { const p = (await c.params).path; if (p?.length && `/${p.join('/')}` !== RESOURCE) throw new HttpError(404, 'Not a protected resource.', 'missing'); const o = appUrl(req); return json({ resource: `${o}${RESOURCE}`, authorization_servers: [o], scopes_supported: ['email'], bearer_methods_supported: ['header'], resource_name: 'Gr8r Elements Email Studio' }, { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' } }); });

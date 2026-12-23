@@ -1,0 +1,48 @@
+import { PUBLIC_URL } from './origin';
+import { cookies } from 'next/headers';
+import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { q } from './db';
+import { HttpError } from './http';
+import { LIMITS, type Plan } from '../plans';
+import { demoAccount, demoToken, demoTokenEnd, hasTestPro, testStage } from './testing';
+const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
+const COOKIE = 'gr8r_email_session', DAYS = 30;
+export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean }
+/** Every query that loads a person uses these columns and then entitle(), so the plan is decided in one place. */
+export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass'].map((c) => `${a}.${c}`).join()}, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
+export const entitle = (u: User): User => (u.plan !== 'pro' && hasTestPro(u) ? { ...u, plan: 'pro', testing: true } : u);
+/** A password that was made for testing opens nothing outside of testing. */
+export const blocked = (u: User) => !!u.temp_pass && !testStage();
+export async function hashPassword(p: string) { const s = randomBytes(16); return `${s.toString('hex')}:${(await scrypt(p, s, 64)).toString('hex')}`; }
+export async function checkPassword(p: string, stored: string) { const [s, h] = stored.split(':'); return timingSafeEqual(await scrypt(p, Buffer.from(s, 'hex'), 64), Buffer.from(h, 'hex')); }
+export async function startSession(userId: string, demo = false) {
+  const token = demo ? demoToken(DAYS) : randomBytes(32).toString('base64url'), expires = new Date(Date.now() + DAYS * 864e5);
+  await q('insert into sessions values ($1,$2,$3)', [sha(token), userId, expires]);
+  await q('delete from sessions where expires_at < now()');
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: PUBLIC_URL.startsWith('https'), path: '/', expires });
+}
+export async function endSession() { const c = await cookies(), t = c.get(COOKIE)?.value; if (t) await q('delete from sessions where token_hash = $1', [sha(t)]); c.delete(COOKIE); }
+/** Makes the demo account when it is missing. One whose password was changed is left alone. */
+export async function putDemo() { const d = demoAccount(); if (d && !(await q('select 1 from users where email = $1 and not temp_pass', [d.email])).length) await q('insert into users (email,name,pass,temp_pass) values ($1,$2,$3,true) on conflict (email) do update set pass = excluded.pass where users.temp_pass', [d.email, 'Demo Pro', await hashPassword(d.password)]); }
+/** Brings a signed demo login back after the test database was emptied. */
+async function revive(token: string) { const end = demoTokenEnd(token); if (!end) return false; await putDemo(); return (await q('insert into sessions select $1, id, $3 from users where email = $2 and temp_pass on conflict do nothing returning user_id', [sha(token), demoAccount()!.email, end])).length > 0; }
+export async function currentUser(): Promise<User | null> {
+  const t = (await cookies()).get(COOKIE)?.value; if (!t) return null;
+  const find = () => q<User>(`select ${userCols('u')} from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [sha(t)]); let [u] = await find(); if (!u && t.startsWith('demo.')) { await revive(t); [u] = await find(); }
+  return u && !blocked(u) ? entitle(u) : null;
+}
+export async function requireUser() { const u = await currentUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
+export const limits = (u: { plan: Plan } | null) => LIMITS[u?.plan ?? 'free'];
+export const needPro = (what: string) => new HttpError(402, `${what} is part of Pro.`, 'upgrade');
+export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, canTest: testStage() === 'local' && u.plan !== 'pro' });
+/** API keys: only a hash is stored. Access ends the moment the owner's plan does. */
+export async function keyUser(req: Request): Promise<User> {
+  const k = /^Bearer\s+(lum_[\w-]{20,})$/i.exec(req.headers.get('authorization') ?? '')?.[1];
+  if (!k) throw new HttpError(401, 'Send your key as "Authorization: Bearer lum_…".', 'unauthorized', { 'WWW-Authenticate': 'Bearer' });
+  const [u] = await q<User>(`update api_keys k set last_used_at = now() from users u where k.hash = $1 and u.id = k.user_id returning ${userCols('u')}`, [sha(k)]);
+  if (!u || blocked(u)) throw new HttpError(401, 'That API key is not valid.', 'unauthorized', { 'WWW-Authenticate': 'Bearer' });
+  const e = entitle(u); if (!limits(e).api) throw needPro('API access');
+  return e;
+}

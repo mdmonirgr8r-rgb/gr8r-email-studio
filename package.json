@@ -1,0 +1,56 @@
+{
+  "name": "gr8r-email-studio",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "release:check": "tsx scripts/release-check.ts",
+    "plan": "tsx scripts/set-plan.ts",
+    "setup:testing": "tsx scripts/setup-testing.ts",
+    "assets:check": "tsx scripts/assets.ts check",
+    "assets:update": "tsx scripts/assets.ts update",
+    "migrate:users": "tsx scripts/migrate-from-elements.ts",
+    "build:email-previews": "tsx scripts/build-email-previews.ts",
+    "build:figma-email": "tsx scripts/build-email-figma.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "test:persistence": "tsx tests/long/persistence-10min.ts",
+    "test:e2e": "tsx --test --test-concurrency=4 --test-timeout=240000 tests/e2e/*.e2e.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@vercel/blob": "^3.0.1",
+    "fflate": "^0.8.4",
+    "geist": "^1.10.0",
+    "gifenc": "^1.0.3",
+    "mjml": "^5.4.1",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "undici": "^8.14.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.143.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "type": "module"
+}

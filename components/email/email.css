@@ -1,0 +1,84 @@
+/* Fonts used inside emails. Loaded only when an email on screen uses them. All are under the SIL Open Font License. */
+@font-face{font-family:'Inter';src:url(/fonts/email/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Manrope';src:url(/fonts/email/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'DM Sans';src:url(/fonts/email/dm-sans.woff2) format('woff2');font-weight:100 1000;font-display:swap}
+@font-face{font-family:'Jost';src:url(/fonts/email/jost.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/fonts/email/space-grotesk.woff2) format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:'Archivo';src:url(/fonts/email/archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Syne';src:url(/fonts/email/syne.woff2) format('woff2');font-weight:400 800;font-display:swap}
+@font-face{font-family:'Anton';src:url(/fonts/email/anton.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(/fonts/email/instrument.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(/fonts/email/instrument-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url(/fonts/email/playfair-display.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(/fonts/email/cormorant-garamond.woff2) format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(/fonts/email/cormorant-garamond-italic.woff2) format('woff2');font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:'Bodoni Moda';src:url(/fonts/email/bodoni-moda.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Newsreader';src:url(/fonts/email/newsreader.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(/fonts/email/plexmono-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(/fonts/email/plexmono-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(/fonts/email/plexmono-600.woff2) format('woff2');font-weight:600;font-display:swap}
+
+/* The canvas draws an email, so it opts out of the app's own text styles. */
+.em-page { font-feature-settings: normal; -webkit-font-smoothing: auto; text-align: left; }
+.em-page .rich ul { list-style: disc; margin: 0; padding: 0 0 0 20px; } .em-page .rich ol { list-style: decimal; margin: 0; padding: 0 0 0 20px; }
+.em-page .rich li { margin: 0 0 6px; } .em-page .rich p { margin: 0 0 12px; } .em-page .rich a { color: inherit; text-decoration: underline; } .em-page .rich :is(b, strong) { font-weight: 700; }
+.em-page .rich:focus { outline: none; } .em-page .rich:empty::before { content: attr(data-hint); opacity: .45; }
+.em-page { color-scheme: light; color: #191919; }
+/* The editor has its own light and dark. The email inside always keeps its real colors. */
+.em-app { --ground: #e9eaec; --label: #55575c; color-scheme: light; }
+.em-app[data-ed='dark'], [data-rail='dark'] .g-rail { color-scheme: dark; --ground: #111214; --label: #a1a1aa; --color-canvas: #191a1d; --color-raised: #202125; --color-subtle: #292a2f; --color-line: #303136; --color-line-strong: #4a4b53; --color-ink: #f5f5f5; --color-muted: #a1a1aa; --color-accent-soft: #40201a; --color-accent-deep: #ff8a68; --color-bad: #ff8d80; --color-ok-deep: #4fd3a2; --color-warn: #f0b04c;
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / .09), 0 18px 40px -8px rgb(0 0 0 / .6); --shadow-chip: 0 0 0 1px rgb(255 255 255 / .1), 0 1px 2px rgb(0 0 0 / .4); }
+.em-app[data-ed='dark'] :is(.menu, dialog) { --color-canvas: #222327; --color-raised: #292a2f; --color-subtle: #303137; --color-line: #3a3b42; background: #222327; }
+.em-app[data-ed='dark'] .btn-dark:hover { background: var(--color-accent-press); } .em-app[data-ed='dark'] .btn-bad:hover { background: #33211f; } .em-app[data-ed='dark'] [role='radio'][aria-checked='true'] { background: #3b3c43; }
+.em-app[data-ed='dark'] input[type='range']:not(.em-hue, .em-alpha)::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), #45464d var(--fill, 0%)); }
+.em-inv { background: var(--color-ink); color: var(--color-canvas); }
+.em-num { appearance: textfield; -moz-appearance: textfield; } .em-num::-webkit-inner-spin-button { display: none; }
+.em-hue::-webkit-slider-runnable-track { height: 10px !important; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) !important; } .em-hue::-moz-range-track { height: 10px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.em-alpha::-webkit-slider-runnable-track { height: 10px !important; background: linear-gradient(to right, transparent, var(--c)), repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px !important; } .em-alpha::-moz-range-track { height: 10px; background: linear-gradient(to right, transparent, var(--c)); }
+.em-hue::-webkit-slider-thumb, .em-alpha::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -2px; } .em-hue, .em-alpha { height: 24px; }
+/* Wide screens: panels sit beside the canvas and slide by width. Tablets: they lie over it. Phones: they are drawers from the bottom. */
+.em-side { display: none; } @media (min-width: 1024px) { .em-side { display: flex; transition: width 200ms cubic-bezier(.32, .72, 0, 1); overflow: hidden; } .em-left { width: max(256px, var(--lw)); } .em-right { width: var(--rw); } .em-side > * { min-width: 256px; } .em-side[data-open='false'] { width: 0; visibility: hidden; transition: width 200ms cubic-bezier(.32, .72, 0, 1), visibility 0s 200ms; } .em-app:has(.em-grip:active) .em-side, .em-app[data-still-panels] .em-side { transition: none; } }
+@media (max-width: 1023px) { .em-side[data-small] { display: flex; position: absolute; z-index: 40; top: 0; bottom: 0; width: 300px; box-shadow: 0 0 40px rgb(0 0 0 / .35); animation: em-over 220ms cubic-bezier(.32, .72, 0, 1); } .em-left[data-small] { left: 0; } .em-right[data-small] { right: 0; } }
+@media (max-width: 767px) { .em-side[data-small] { inset: auto 0 0 0; width: auto; height: 62%; border-radius: 16px 16px 0 0; overflow: hidden; border-top: 1px solid var(--color-line-strong); animation-name: em-rise; } }
+@keyframes em-over { from { opacity: 0; } } @keyframes em-rise { from { transform: translateY(100%); } }
+/* Room around the email on every side, so it can be moved and stays in the middle. */
+.em-desk { display: flex; justify-content: center; width: max-content; min-width: 100%; padding: 52px 40px 120px; } @media (max-width: 767px) { .em-desk { padding: 40px 0 96px; } }
+.em-label { position: absolute; bottom: calc(100% + 2px); left: 0; right: 0; height: 24px; align-items: center; display: flex; justify-content: space-between; gap: 12px; overflow: hidden; color: var(--label); font: 500 11px/16px var(--font-sans); white-space: nowrap; } .em-label:hover { color: var(--color-ink); }
+.em-float { position: absolute; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 9px; background: var(--color-raised); box-shadow: 0 0 0 1px var(--color-line), 0 8px 24px -6px rgb(0 0 0 / .35); } .em-float.pop-in { animation-name: em-fade; }
+.em-tip-r[aria-pressed='true']::after { display: none; }
+.em-start { color: #191919; } .em-start p + p { color: #5c5c5c; } .em-start .btn-line { background: #fff; border-color: #d0d0d0; color: #191919; }
+.em-pane { animation: em-fade 140ms var(--ease-out); }
+.em-grip { position: relative; z-index: 12; width: 1px; flex: none; background: var(--color-line); cursor: col-resize; touch-action: none; } .em-grip::before { content: ''; position: absolute; inset: 0 -5px; } .em-grip::after { content: ''; position: absolute; inset: 0 -1px; background: var(--color-accent); opacity: 0; transition: opacity 120ms; } .em-grip:is(:hover, :active, :focus-visible)::after { opacity: 1; } .em-grip:focus-visible { outline: none; }
+/* Tooltips wait a moment for the mouse and come at once for the keyboard. */
+.em-tool { position: relative; } @media (hover: hover) { .em-tool::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; z-index: 70; transform: translate(-50%, -2px); padding: 0 8px; height: 26px; line-height: 26px; border-radius: 6px; background: #2c2d33; color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font: 500 12px/26px var(--font-sans); white-space: pre; pointer-events: none; opacity: 0; transition: opacity 100ms, transform 140ms var(--ease-out); } .em-tool:hover::after, .em-tool:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 350ms; } .em-tool:focus-visible::after { transition-delay: 0s; } .em-tool:active::after { opacity: 0; } }
+.em-group::details-content { height: 0; overflow: clip; opacity: 0; transition: height 180ms var(--ease-out), opacity 140ms, content-visibility 180ms allow-discrete; } .em-group[open]::details-content { height: auto; opacity: 1; overflow: visible; } .em-props { interpolate-size: allow-keywords; }
+.em-scroll { scrollbar-gutter: stable both-edges; background: var(--ground); } .em-scroll[data-pan] { cursor: grab; } .em-scroll[data-pan] * { cursor: grab !important; } .em-sheet { box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 18px 50px -20px rgb(0 0 0 / .45); }
+.em-node { position: relative; } .em-node[data-kind='block'] { cursor: default; }
+.em-ring { pointer-events: none; position: absolute; inset: 0; z-index: 3; border-radius: 2px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow 120ms var(--ease-out); }
+.em-node[data-kind='block']:hover > .em-ring { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.em-node[data-kind='column'][data-on] > .em-ring { box-shadow: inset 0 0 0 2px #2f7bff; }
+.em-node:not([data-kind='column'])[data-on] > .em-ring { box-shadow: inset 0 0 0 2px var(--color-accent) !important; }
+.em-node[data-parent] > .em-ring { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent); }
+.em-node[data-moving] { opacity: .35; }
+.em-node[data-fresh] { animation: em-in 240ms var(--ease-out); } @keyframes em-in { from { opacity: 0; transform: translateY(-6px); } }
+.em-bar, .em-tag { position: absolute; z-index: 20; display: flex; align-items: center; gap: 1px; height: 28px; border-radius: 7px; background: #1d1e22; color: #fff; padding: 2px; font: 500 12px/1 var(--font-sans); white-space: nowrap; animation: em-fade 120ms var(--ease-out); box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 4px 14px rgb(0 0 0 / .22); letter-spacing: 0; text-transform: none; }
+.em-tag { top: 0; right: 0; z-index: 18; height: 24px; border-radius: 0 2px 0 6px; box-shadow: none; }
+.em-bar button, .em-tag button { display: grid; place-items: center; height: 24px; min-width: 24px; border-radius: 5px; color: #fff; } .em-tag button { height: 20px; min-width: 22px; } .em-bar button:hover, .em-tag button:hover { background: rgb(255 255 255 / .18); } .em-bar button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@keyframes em-fade { from { opacity: 0; } }
+/* The plus between sections shows up when the pointer is near. */
+.em-plus { position: absolute; top: -12px; left: 50%; z-index: 16; width: 24px; height: 24px; margin-left: -12px; opacity: 0; transform: scale(.8); transition: opacity 120ms, transform 160ms var(--ease-out); } .em-plus[data-end] { top: auto; bottom: -12px; } .em-plus button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--color-accent); color: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / .3); }
+.em-sec:hover > .em-plus, .em-sec:hover + .em-sec > .em-plus, .em-plus:focus-within { opacity: 1; transform: none; } @media (hover: none) { .em-plus { pointer-events: none; } .em-sec:has([data-on]) > .em-plus { opacity: 1; transform: none; pointer-events: auto; } }
+.em-empty { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 92px; border: 1px dashed #9a9a9a; border-radius: 6px; background: rgb(255 255 255 / .55); color: #4a4a4a; font: 400 12px/1.4 var(--font-sans); text-align: center; letter-spacing: 0; } .em-empty button { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 6px; background: #1d1e22; color: #fff; font-weight: 500; } .em-empty button:hover { background: var(--color-accent-strong); }
+.em-drop { position: fixed; z-index: 90; pointer-events: none; height: 3px; margin-top: -1.5px; border-radius: 3px; background: var(--color-accent); transition: top 90ms var(--ease-out), left 90ms var(--ease-out), width 90ms var(--ease-out); } .em-drop:not([class*='h-16'])::before { content: ''; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--color-accent); background: #fff; }
+.em-ghost { position: fixed; top: 0; left: 0; z-index: 95; pointer-events: none; } .em-app .em-ghost { background: #1d1e22; }
+.em-tile { touch-action: none; }
+@media (pointer: coarse) { .em-bar { height: 40px; } .em-bar button { height: 36px; min-width: 36px; } .em-tile { touch-action: manipulation; } }
+/* A template card scrolls through the whole email while the pointer rests on it. */
+.em-peek img { transition: transform 700ms var(--ease-out); } @media (hover: hover) and (prefers-reduced-motion: no-preference) { .group:hover .em-peek img { transform: translateY(calc(-100% + var(--peek, 125cqw))); transition: transform 5s cubic-bezier(.4, 0, .5, 1) 250ms; } } .em-peek { container-type: inline-size; }
+@media (hover: hover) { .em-tip-r::after { top: 50%; left: calc(100% + 9px); transform: translate(-3px, -50%); } .em-tip-r:hover::after, .em-tip-r:focus-visible::after { transform: translate(0, -50%); } }
+/* The global rail follows the theme of the editor while the editor is open. */
+[data-rail='dark'] .g-rail { color: var(--color-ink); } [data-rail='dark'] .g-rail .nav[aria-current='page'] { background: #40201a; } [data-rail='dark'] .g-rail .g-dim svg { filter: invert(.85) hue-rotate(180deg); }
+/* Actions on a template card, above the caption. */
+.em-acts { bottom: 60px; } @media (hover: hover) { .em-acts { opacity: 0; transform: translateY(4px); transition: opacity 140ms, transform 180ms var(--ease-out); } .group:hover .em-acts, .group:focus-within .em-acts { opacity: 1; transform: none; } }
+.em-props label.text-sm { font-size: 12px; color: var(--color-muted); min-height: 28px; }
+.em-sec:has(> .em-node > .em-bar) > .em-plus:not([data-end]) { opacity: 0; pointer-events: none; }

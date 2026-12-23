@@ -1,0 +1,16 @@
+# Asks the live site whether it can keep work. Off until the repository variable HEALTH_URL is set, for example https://studio.example.com
+name: Health
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ask:
+    if: vars.HEALTH_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl --fail-with-body --silent --show-error --max-time 30 --retry 2 "$HEALTH_URL/api/health"
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
