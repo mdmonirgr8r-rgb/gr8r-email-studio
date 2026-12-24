@@ -9,7 +9,11 @@ const SAMPLE = new Map<string, string>(KNOWN_TAGS.map((t) => [t.id, t.sample]));
 /** Sample values for previews and test sends. Unknown tags stay visible, so nobody misses one that will not be filled. */
 /** Stands in for a picture that a merge tag brings. */
 export const SAMPLE_PHOTO = '/email/art/cups.jpg';
-export const fillSamples = (s: string) => s.replace(TAG, (all, id: string, fb?: string) => SAMPLE.get(id) ?? fb ?? all);
+/** Made up readers for a preview. The second one shows what happens when a list knows nothing but the address. */
+export const CONTACTS = [{ id: 'full', name: 'A reader you know', email: 'alex@example.com' }, { id: 'empty', name: 'Only the address is known', email: 'reader@example.com' }, { id: 'long', name: 'A reader with a long name', email: 'maximiliana.featherstonehaugh@example.com' }] as const;
+export type ContactId = (typeof CONTACTS)[number]['id'];
+const LONG = new Map<string, string>([...SAMPLE, ['first_name', 'Maximiliana'], ['last_name', 'Featherstonehaugh-Montgomery'], ['email', CONTACTS[2].email], ['company', 'The International Association of Independent Studios']]), PERSON = new Set(['first_name', 'last_name', 'company']);
+export const fillSamples = (s: string, who: ContactId = 'full') => s.replace(TAG, (all, id: string, fb?: string) => (who === 'empty' && PERSON.has(id) ? (fb ?? '') : who === 'empty' && id === 'email' ? CONTACTS[1].email : (who === 'long' ? LONG : SAMPLE).get(id)) ?? fb ?? all);
 export const PLATFORMS = ['html', 'mailchimp', 'klaviyo', 'hubspot', 'brevo', 'instantly', 'resend', 'sendgrid', 'customerio', 'mailgun'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export const PLATFORM_NAMES: Record<Platform, string> = { html: 'Plain HTML', mailchimp: 'Mailchimp', klaviyo: 'Klaviyo', hubspot: 'HubSpot', brevo: 'Brevo', instantly: 'Instantly', resend: 'Resend', sendgrid: 'SendGrid', customerio: 'Customer.io', mailgun: 'Mailgun' };

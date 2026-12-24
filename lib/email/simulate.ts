@@ -10,6 +10,8 @@ export const CLIENTS = [
   { id: 'yahoo', name: 'Yahoo Mail', view: 'desktop', note: 'Web fonts are not loaded and dark mode styles are ignored.' },
 ] as const;
 export type ClientId = (typeof CLIENTS)[number]['id'];
+/** Many readers see an email without pictures first. What is left is the alt text, the colors and the words. */
+export const withoutImages = (h: string) => h.replace(/(<img\b[^>]*\ssrc=")[^"]*"/gi, '$1data:,"').replace(/\sbackground="[^"]*"/gi, '').replace(/(@import\s+)?url\([^)]*\)/gi, (all, font?: string) => (font ? all : 'none')).replace('</head>', '<style>img{background:#f1f1f3!important;color:#4a4b52!important;font:13px/1.4 Arial,sans-serif!important;outline:1px solid #d9d9dd;outline-offset:-1px;min-height:28px}*{background-image:none!important}</style></head>');
 const DARK = /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
 /** `light` and `dark` are the two files the server compiled. */
 export function simulate(light: string, dark: string, id: ClientId, isDark: boolean): string {

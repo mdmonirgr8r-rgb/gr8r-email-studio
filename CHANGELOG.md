@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* The preview opens as an inbox: sender, address, subject, preheader and date around the finished email, on a desktop and on a phone. What is missing is marked. Images can be switched off, and the email can be read as three sample readers.
+* New layouts: mosaic, zigzag, cards 2 by 2, full bleed, inset card, timeline, one quarter and three quarters, icon row, header with menu. New blocks: checklist, callout, signature, star rating and QR code. The QR code is drawn on our own server.
+* The statistics block starts with placeholders. Blocks show their pictures in the true proportions.
+
 * Tests to yourself: 20 a day for everyone. When sending is not set up, people read "Test sending is not ready yet. Connect your own platform." Only the owner of the site sees what is missing.
 * Pages for pricing, help, terms and privacy, with robots.txt and a sitemap. The legal text is a marked placeholder. The 404 page follows the theme.
 * Web fonts are requested in exactly the weights an email uses. For all 50 templates a test compares weight, size and color of every text on the canvas with the finished email.

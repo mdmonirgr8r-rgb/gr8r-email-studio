@@ -9,11 +9,12 @@ import { EMAIL_LIMITS, type Plan } from '@/lib/plans';
 import { toFigma, toFramer, toTokens } from './handoff';
 import { baked } from './compat';
 import { fxPng } from './fx-image';
+import { qrOf, qrPng } from './qr';
 import { allBlocks } from './ops';
 import { PRO_BLOCKS } from './presets';
 import { renderEmail } from './render';
 import { visible, type EmailDoc } from './schema';
-import { DIALECTS, fillSamples, SAMPLE_PHOTO, translate, type Platform } from './tags';
+import { type ContactId, DIALECTS, fillSamples, SAMPLE_PHOTO, translate, type Platform } from './tags';
 import { toText } from './text';
 export const FORMATS = ['html', 'text', 'json', 'mjml', 'zip', 'figma', 'tokens', 'framer'] as const;
 export type ExportFormat = (typeof FORMATS)[number];
@@ -46,10 +47,11 @@ function settle(s: string, d: EmailDoc, platform: Platform, missing: string[], u
     .replace(/(^|[ \t\u00a0]{2,})(?:(?![ \t\u00a0]{2})[^\n({])*\(\{\{(?:preferences_url|view_url)(?:\|[^{}]*)?\}\}\)/gm, '').replace(/^[^\n:<]*: \{\{(?:preferences_url|view_url)(?:\|[^{}]*)?\}\}$/gm, ''); if (bye) gone.delete('unsubscribe_url'); return { text: out, missing: [...gone] };
 }
 /** HTML with sample values, for previews and single test sends. */
-export async function htmlSample(d: EmailDoc, origin: string, dark = false) { const r = await renderEmail(d, { origin, dark }); return { ...r, html: fillSamples(r.html.replace(/(<img\b[^>]*\ssrc=")\{\{[\w.]+\}\}"/g, `$1${origin}${SAMPLE_PHOTO}"`)), subject: fillSamples(d.subject) }; }
+export async function htmlSample(d: EmailDoc, origin: string, dark = false, who: ContactId = 'full') { const r = await renderEmail(d, { origin, dark }); return { ...r, html: fillSamples(r.html.replace(/(<img\b[^>]*\ssrc=")\{\{[\w.]+\}\}"/g, `$1${origin}${SAMPLE_PHOTO}"`), who), subject: fillSamples(d.subject, who) }; }
 const PUB = join(process.cwd(), 'public');
 export async function imageBytes(src: string): Promise<{ data: Uint8Array; ext: string } | null> {
   const a = /^\/api\/email\/assets\/([\w-]{36})/.exec(src); if (a) { const [r] = await q<Stored & { mime: string }>('select bytes, mime, store, key, url from email_assets where id = $1', [a[1]]), data = r && (await getFile(r)); return data ? { data, ext: r.mime.split('/')[1].replace('jpeg', 'jpg') } : null; }
+  const code = qrOf(src); if (code !== null) try { return { data: qrPng(code), ext: 'png' }; } catch { return null; }
   if (src.startsWith('/api/email/fx?')) { const b = fxPng(src.slice(14)); return b ? { data: b, ext: 'png' } : null; }
   if (!src.startsWith('/email/')) return null; const f = normalize(join(PUB, src.split('?')[0])); if (!f.startsWith(join(PUB, 'email'))) return null; try { return { data: new Uint8Array(await readFile(f)), ext: f.split('.').pop()! }; } catch { return null; }
 }
@@ -66,7 +68,7 @@ export async function exportEmail(d: EmailDoc, o: { name: string; format: Export
     case 'zip': {
       const files: Record<string, Uint8Array> = {}, r = await htmlFor(d, '', p, o.unsub); let html = r.html, k = 0; const seen = new Set<string>();
       for (const m of html.matchAll(/(?:src|background|url\(['"]?)=?"?(\/(?:email|api\/email\/assets)\/[\w./-]+)/g)) { const src = m[1]; if (seen.has(src)) continue; seen.add(src); const i = await imageBytes(src); if (!i) continue; const f = `images/${src.startsWith('/email') ? src.split('/').pop() : `image-${++k}.${i.ext}`}`; files[f] = i.data; html = html.split(src).join(f); }
-      for (const raw of new Set([...html.matchAll(/\/api\/email\/fx\?[^"')\s]+/g)].map((m) => m[0]))) { const i = await imageBytes(raw.replace(/&amp;/g, '&')); if (!i) continue; const f = `images/image-${++k}.png`; files[f] = i.data; html = html.split(raw).join(f); }
+      for (const raw of new Set([...html.matchAll(/\/api\/email\/(?:fx|qr)\?[^"')\s]+/g)].map((m) => m[0]))) { const i = await imageBytes(raw.replace(/&amp;/g, '&')); if (!i) continue; const f = `images/image-${++k}.png`; files[f] = i.data; html = html.split(raw).join(f); }
       html = html.replace(/(src=")\/api\//g, `$1${o.origin}/api/`); files['index.html'] = strToU8(html); files['email.txt'] = strToU8(r.text); files['email.mjml'] = strToU8(settle(translate((await compile(d, o.origin, p)).mjml, p).text, d, p, [], o.unsub).text); files['email.json'] = strToU8(JSON.stringify({ format: 'gr8r-email/1', name: o.name, doc: d }, null, 1));
       files['README.txt'] = strToU8(`${o.name}\n\nSubject: ${d.subject}\nPreheader: ${d.preheader}\n\nindex.html   The email. Images point to the images folder.\nemail.txt    Plain text part.\nemail.mjml   MJML source.\nemail.json   Opens again in Gr8r Email Studio.\n\nMost platforms accept this ZIP as an upload. If yours does not, upload the images first and replace their addresses.\n`); return file(`${n}.zip`, 'application/zip', zipSync(files, { level: 6 }), r.missing);
     }

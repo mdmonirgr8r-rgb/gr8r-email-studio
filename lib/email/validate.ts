@@ -8,7 +8,7 @@ import { KNOWN_TAGS, PLATFORM_NAMES, TAG, translate, type Platform } from './tag
 /** A text of ours that still stands in the email and claims something. Found on the server, which knows all templates. */
 export interface Sample { id: string; text: string }
 export interface Issue { level: 'error' | 'warn' | 'tip'; text: string; fix?: string; id?: string; /** A repair that works without asking. */ auto?: Fix }
-const known = new Set<string>(KNOWN_TAGS.map((t) => t.id)), blank = (u: string) => !u || u === '#' || /^https?:\/\/$/.test(u), sample = (u: string) => /^https?:\/\/([\w-]+\.)*example\.(com|org|net)(?=[/:?#]|$)/i.test(u), HOLD = /lorem ipsum|\bplaceholder\b|\byour (?:brand|company)\b|\b(?:1 )?example (?:street|city|country)\b|\bpartner name\b|\bcustomer name\b|paste a real|\bcustomer name, role\b|\bXX+\b|\[(?:your|name|company|insert|add)\b[^\]]*\]/i;
+const known = new Set<string>(KNOWN_TAGS.map((t) => t.id)), blank = (u: string) => !u || u === '#' || /^https?:\/\/$/.test(u), sample = (u: string) => /^https?:\/\/([\w-]+\.)*example\.(com|org|net)(?=[/:?#]|$)/i.test(u), HOLD = /lorem ipsum|\bplaceholder\b|\byour (?:brand|company)\b|\b(?:1 )?example (?:street|city|country)\b|\bpartner name\b|\bcustomer name\b|paste a real|\bcustomer name, role\b|\bXX+\b|XX+%|\[(?:your|name|company|insert|add)\b[^\]]*\]/i;
 /** The front page of a network says nothing about the sender. */
 const bareSocial = (u: string) => /^https?:\/\/(www\.)?(instagram|linkedin|x|twitter|facebook|youtube|tiktok|threads|pinterest|github|dribbble|behance)\.(com|net)\/?([?#].*)?$/i.test(u);
 /** Checks that can be made without sending anything. Errors block a campaign, warnings do not. */
