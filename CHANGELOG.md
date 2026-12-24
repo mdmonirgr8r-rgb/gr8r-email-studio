@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* A new account starts with two questions: what will you send, and your website. The site gives name, logo, colors and fonts, and three free templates show in that look. Both can be skipped, and Getting started on Home leads back to them.
+* Four hints in the editor for the first email: write, add a block, look at the phone version, open Preview. Each one goes when its thing is done, and all of them can be skipped.
+
 * The countdown has four designs, a time zone, words or nothing when the time is up, colors of its own in dark mode, and a deadline for each reader from a field of the mailing list. Nothing about the reader is stored. Emails that are already out get exactly the same clock as before.
 * Customer reviews stand one to three across, with stars from one to five, a photo, a name and a link to the source. An email with the sample words, the sample portrait or the sample link cannot be sent.
 * Four animations: slideshow, product spin, marquee and words one by one. They play on the canvas and become a GIF whose first picture says everything, because old Outlook shows only that one. The recipe stays on the image and can be changed.

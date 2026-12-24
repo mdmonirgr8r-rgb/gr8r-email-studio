@@ -100,3 +100,6 @@
 html[data-keys] .em-app, html[data-keys] .em-app *, html[data-keys] .em-app *::before, html[data-keys] .em-app *::after { transition-duration: 0s !important; animation-duration: 0s !important; transition-delay: 0s !important; }
 /* Messages stand above the bar at the bottom. */
 body:has(.em-dock) .toasts { bottom: 64px; } @media (max-width: 767px) { body:has(.em-dock) .toasts { bottom: 120px; } }
+/* Hints for the first email. */
+.em-hint { position: fixed; z-index: 45; left: 76px; bottom: 16px; width: 280px; padding: 14px 14px 10px 16px; border-radius: 10px; background: #1d1e22; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 12px 32px -8px rgb(0 0 0 / .5); } @media (max-width: 767px) { .em-hint { left: 12px; right: 12px; bottom: 68px; width: auto; } body:has(.em-dock) .em-hint { bottom: 116px; } }
+.em-hint-ring { position: fixed; z-index: 44; border-radius: 9px; pointer-events: none; box-shadow: 0 0 0 2px var(--color-accent), 0 0 0 6px color-mix(in srgb, var(--color-accent) 25%, transparent); }
