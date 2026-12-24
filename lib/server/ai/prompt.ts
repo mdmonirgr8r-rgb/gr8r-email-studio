@@ -16,7 +16,7 @@ heading { html, level: 1-3 }   text { html }   html allows <b> <i> <u> <s> <a hr
 image { src, alt, w, ratio (width divided by height), href, radius }   button { label, href, kind: "solid" | "outline" | "link", fill, color, radius, px, py, full, bw, grad: { to, dir: "b" | "r" | "br" | "tr" }, shadow: "sm" | "md" | "lg" }
 divider { color, thick, style }   spacer { h }   logo { text, href }   menu { items: [{ label, href }], gap }
 social { items: [{ net, href }], look: "dark" | "light" | "gray" | "text" }   net: x instagram linkedin youtube facebook tiktok threads pinterest github dribbble behance website email
-table { rows: [[text]], head, foot, widths, aligns, rule, cell }   progress { value: 0-100, h, radius, color, track }   countdown { to (ISO date), alt, fg, back }
+table { rows: [[text]], head, foot, widths, aligns, rule, cell }   progress { value: 0-100, h, radius, color, track }   countdown { to (ISO date), alt, fg, back, look: "boxes" | "flip" | "line", box, end: "text" | "hide", say }
 
 FONTS: ${FONTS.map((f) => `${f.id} (${f.name})`).join(', ')}. Pick one or two.
 MERGE TAGS: ${KNOWN_TAGS.map((t) => `{{${t.id}}}`).join(' ')}. Fallback text goes after a bar: {{first_name|there}}.

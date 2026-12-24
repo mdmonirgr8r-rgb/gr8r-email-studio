@@ -16,7 +16,7 @@ const DARK = /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{(?:[^{}]*\{[^{}]*\})
 /** `light` and `dark` are the two files the server compiled. */
 export function simulate(light: string, dark: string, id: ClientId, isDark: boolean): string {
   /* Light has to stay light on a computer that is set to dark, so the rules for dark mode leave the light view. */
-  const day = light.replace(DARK, '').replace(/content="light dark"/g, 'content="light"'); if (id === 'none' || id === 'apple' || id === 'iphone') return isDark ? dark : day; let h = day;
+  const day = light.replace(DARK, '').replace(/<source\b[^>]*prefers-color-scheme: dark[^>]*>/g, '').replace(/content="light dark"/g, 'content="light"'); if (id === 'none' || id === 'apple' || id === 'iphone') return isDark ? dark : day; let h = day;
   const drop = (s: string) => s.replace(/<link[^>]*fonts\.googleapis[^>]*>/gi, '').replace(/@import url\([^)]*\);?/gi, ''); h = drop(h);
   /* Only Apple Mail knows these rules. */ h = h.replace(/@supports[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   if (id === 'outlook') { h = h.replace(/<!--\[if !mso\]><!-->[\s\S]*?<!--<!\[endif\]-->/g, '').replace(/<!--\[if (?:mso|gte mso \d+|\(?mso\)?[^\]]*)\]>([\s\S]*?)<!\[endif\]-->/g, (_, x: string) => x.replace(/<xml\b[\s\S]*?<\/xml>/gi, '').replace(/<\/?(v|o|w):[^>]*>/g, '')).replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''); h = h.replace('</head>', '<style>*{border-radius:0!important;box-shadow:none!important;background-image:none!important;opacity:1!important}.only-m{display:none!important}</style></head>'); return h; }

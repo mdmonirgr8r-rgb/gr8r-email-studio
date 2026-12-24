@@ -15,6 +15,7 @@ function lines(id: string, name: string, x: Any, target: Target | null, state: '
   if ((x as Block).rot && target) add('Rotation', baked ? 'picture' : state, baked ? 'Mail apps cannot turn things, so they get a picture.' : state === 'plain' ? PLAIN : 'Open Preview or Export once, and it is drawn.');
   for (const e of active(x, target)) { const way = FX[e.t].on[target!]; if (way === 'picture') add(FX[e.t].name, baked ? 'picture' : state, baked ? 'Looks the same in every app.' : state === 'plain' ? PLAIN : 'Open Preview or Export once, and it is drawn.'); else if (baked) add(FX[e.t].name, 'picture', 'Part of the picture.'); else add(FX[e.t].name, 'most', FX[e.t].note); }
   if (baked) return out;
+  if ((x as { motion?: unknown }).motion) add('Animation', 'most', 'Outlook on Windows shows the first picture, which says everything.');
   if (x.grad || x.bgrad) add('Gradient', 'most', 'Outlook on Windows shows the solid fill.'); if (x.tgrad) add('Gradient in the letters', 'most', 'Apple Mail shows it. Others show the text color.'); if (x.tstroke) add('Outline of the letters', 'most', 'Apple Mail shows it. Others show plain letters.');
   if (x.border?.w && x.border.pos && x.border.pos !== 'in') add('Stroke position', 'most', 'An email draws the stroke inside the edge.');
   if ((x.op ?? 1) < 1) add('Opacity', 'most', 'Outlook on Windows shows it at full strength.'); if (x.blend) add('Blend mode', 'most', 'Gmail and Outlook show normal colors.'); return out;

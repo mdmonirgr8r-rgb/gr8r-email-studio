@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* The countdown has four designs, a time zone, words or nothing when the time is up, colors of its own in dark mode, and a deadline for each reader from a field of the mailing list. Nothing about the reader is stored. Emails that are already out get exactly the same clock as before.
+* Customer reviews stand one to three across, with stars from one to five, a photo, a name and a link to the source. An email with the sample words, the sample portrait or the sample link cannot be sent.
+* Four animations: slideshow, product spin, marquee and words one by one. They play on the canvas and become a GIF whose first picture says everything, because old Outlook shows only that one. The recipe stays on the image and can be changed.
+* Discount code and coupon are two designs of one block. Emails from before keep what they have and can switch too.
+* "Animate" on a picture starts with the whole picture, also with "Fade in".
+
 * A new frame for the editor, off until a person turns it on under More actions, or with `?editor=new` in the address. Desktop and phone stand side by side and both can be edited. A bar at the bottom holds undo, screen size, dark mode, the hand and zoom. The right panel starts with five settings or fewer, says what Gmail, Apple Mail and Outlook do with a layer, and keeps every other setting under Advanced. Layouts show a small picture, and the last blocks used stand on top. "Back to the classic editor" is in the same menu. Emails and their HTML are the same in both.
 
 * The preview opens as an inbox: sender, address, subject, preheader and date around the finished email, on a desktop and on a phone. What is missing is marked. Images can be switched off, and the email can be read as three sample readers.

@@ -10,6 +10,7 @@ import { ago, prepare, saveBlock, uploadImage } from '@/lib/client/email-data';
 import { mk } from '@/lib/email/presets';
 import { find, wrap } from '@/lib/email/ops';
 import { waiting } from '@/lib/email/compat';
+import { undrawn } from '@/lib/email/motion';
 import { safeUrl, type EmailDoc, type Section } from '@/lib/email/schema';
 import { KNOWN_TAGS } from '@/lib/email/tags';
 import { MenuButton } from '../layout/shell';
@@ -45,7 +46,7 @@ export function Editor({ id }: { id: string }) {
   }, [id, ready, user?.id, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const b = (e: BeforeUnloadEvent) => { if (['dirty', 'saving', 'error'].includes(ed.get().status)) { void saveNow(); e.preventDefault(); } }, h = () => { if (document.visibilityState === 'hidden' && ed.get().status === 'dirty') void saveNow(); }; addEventListener('beforeunload', b); document.addEventListener('visibilitychange', h); return () => { removeEventListener('beforeunload', b); document.removeEventListener('visibilitychange', h); }; }, []);
   /* Effects that mail apps cannot show are drawn as pictures before the email is shown, exported, sent or shared. */
-  const openDlg = useCallback((v: Dialog) => { const d = ed.get().doc; if (!d || !['preview', 'export', 'test', 'share'].includes(v) || !waiting(d).length) { setDlg(v); return; } void import('@/lib/client/snapshot').then((m) => m.drawPictures()).catch(fail).finally(() => setDlg(v)); }, []);
+  const openDlg = useCallback((v: Dialog) => { const d = ed.get().doc; if (!d || !['preview', 'export', 'test', 'share'].includes(v) || (!waiting(d).length && !undrawn(d).length)) { setDlg(v); return; } void Promise.all([import('@/lib/client/snapshot'), import('@/lib/client/motion')]).then(async ([a, b]) => { await a.drawPictures(); await b.drawMotions(); }).catch(fail).finally(() => setDlg(v)); }, []);
   useKeys(openDlg); useEffect(() => { const on = (e: Event) => openDlg((e as CustomEvent<Dialog>).detail); addEventListener('em-dialog', on); return () => removeEventListener('em-dialog', on); }, [openDlg]);
   if (bad) return <div className="grid flex-1 place-items-center p-6 text-center"><div><h1 className="text-lg font-semibold">This email did not open</h1><p role="alert" className="mt-1.5 max-w-[46ch] text-sm text-muted">{bad}</p>{left && <p className="mt-3 max-w-[46ch] text-sm">This browser still has your copy of “{left.name}” from {new Date(left.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}.</p>}<div className="mt-4 flex flex-wrap justify-center gap-2">{left && <button className="btn btn-dark" onClick={() => saveAsNew(left).then((n) => router.replace(`/editor/${n}`), fail)}>Save my copy as a new email</button>}<button className="btn btn-line" onClick={() => setTurn(turn + 1)}>Try again</button><Link className="btn btn-line" href="/emails">Emails</Link>{!user && <Link className="btn btn-line" href="/signin">Sign in</Link>}</div></div></div>;
   if (!design && id === 'opening' && opening.now) return <OpeningFrame o={opening.now} />;

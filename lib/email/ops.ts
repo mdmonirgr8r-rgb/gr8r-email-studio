@@ -28,6 +28,8 @@ export function patch(d: EmailDoc, id: string, p: Record<string, unknown>): Emai
   const s = sectionSchema.safeParse(undef({ ...f.section, ...rest })); if (!s.success) throw new OpError(s.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('. '));
   return { ...d, sections: splice(d.sections, f.si, 1, s.data) };
 }
+/** Gives a section other columns, for sections that have more than one design. `patch` leaves the content alone, so a panel cannot drop it by mistake. */
+export function rebuild(d: EmailDoc, id: string, p: Partial<Section>): EmailDoc { const f = need(d, id); if (f.block || f.col) throw new OpError('Only a section has designs.'); const s = sectionSchema.safeParse(undef({ ...f.section, ...p, id: f.section.id })); if (!s.success) throw new OpError(s.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('. ')); return { ...d, sections: splice(d.sections, f.si, 1, s.data) }; }
 export const patchTheme = (d: EmailDoc, p: Partial<Theme>): EmailDoc => ({ ...d, theme: themeSchema.parse({ ...d.theme, ...p, colors: { ...d.theme.colors, ...p.colors } }) });
 export type Place = { col: string; at: number } | { section: number };
 export function insert(d: EmailDoc, items: Block[] | Section[], to: Place): EmailDoc {
