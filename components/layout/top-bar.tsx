@@ -2,7 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, app, boot, fail, toast } from '@/lib/client/app';
+import { api, app, boot, fail, toast, sampleWorkspace } from '@/lib/client/app';
 import { data, load } from '@/lib/client/email-data';
 import { drafts, type DesignMeta } from '@/lib/client/email';
 import { look } from '@/lib/client/theme';
@@ -28,14 +28,14 @@ export function TopBar() {
 }
 /** An account has one workspace today. The menu says so, and leads to the collections inside it. */
 function Workspace() {
-  const user = app.use((s) => s.user), ready = app.use((s) => s.ready), cols = data.use((s) => s.collections), title = user ? `${user.name.split(' ')[0]}’s workspace` : 'This browser';
+  const user = app.use((s) => s.user), ready = app.use((s) => s.ready), cols = data.use((s) => s.collections), title = user?.sample ? 'Sample workspace' : user ? `${user.name.split(' ')[0]}’s workspace` : 'This browser';
   return <Popover label={ready ? title : 'Workspace'} align="left" width={256} className="ml-1 hidden sm:block" triggerClass="flex h-8 max-w-[190px] items-center gap-1.5 rounded-md border border-line px-2 text-[13px] hover:bg-subtle aria-expanded:bg-subtle" trigger={<><span className="hidden truncate lg:inline">{ready ? title : 'Workspace'}</span><span className="lg:hidden"><I n="building" size={15} /></span><I n="chevron-down" size={12} /></>}>{(done) => <WorkspaceMenu title={title} cols={cols?.map((c) => c.name) ?? []} done={done} />}</Popover>;
 }
 function WorkspaceMenu({ title, cols, done }: { title: string; cols: string[]; done: () => void }) {
-  const user = app.use((s) => s.user); useEffect(() => { if (user) void load('collections'); }, [user]);
+  const user = app.use((s) => s.user), has = app.use((s) => s.hasSample), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), [busy, setBusy] = useState(false); useEffect(() => { if (user) void load('collections'); }, [user]);
   return <div className="-m-1.5"><Link href="/" onClick={done} className={`${item} h-11`}><span className="grid h-7 w-7 place-items-center rounded-md bg-subtle"><I n="building" size={15} /></span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{title}</span><span className="block text-xs text-muted">{user ? (user.plan === 'pro' ? 'Pro plan' : 'Free plan') : 'Drafts without an account'}</span></span><I n="check" size={14} /></Link>
     <div className="my-1.5 h-px bg-line" /><p className="px-2 pt-0.5 pb-1 text-xs text-muted">Collections</p>{cols.slice(0, 8).map((n) => <Link key={n} href={`/collections?name=${encodeURIComponent(n)}`} onClick={done} className={item}><I n="folder" size={15} /><span className="truncate">{n}</span></Link>)}<Link href="/collections" onClick={done} className={item}><I n={cols.length ? 'arrow-right' : 'plus'} size={15} />{cols.length ? 'All collections' : 'Create a collection'}</Link>
-    {user && <><div className="my-1.5 h-px bg-line" /><Link href="/account" onClick={done} className={item}><I n="settings" size={15} />Workspace settings</Link></>}</div>;
+    {user && storage && !temporary && <><div className="my-1.5 h-px bg-line" />{user.sample ? <button className={item} onClick={() => void sampleWorkspace('leave')}><I n="arrow-left" size={15} />Back to my workspace</button> : <button className={item} disabled={busy} onClick={() => { setBusy(true); void sampleWorkspace(has ? 'open' : 'load').then((ok) => !ok && setBusy(false)); }}><I n="eye" size={15} />{busy ? 'Opening' : has ? 'Open the sample workspace' : 'Load demo data'}</button>}</>}{user && <><div className="my-1.5 h-px bg-line" /><Link href="/account" onClick={done} className={item}><I n="settings" size={15} />Workspace settings</Link></>}</div>;
 }
 /** Finds emails and templates while typing. Enter opens the full list of results. */
 function Search() {

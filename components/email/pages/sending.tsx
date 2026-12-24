@@ -9,6 +9,7 @@ import { SENDING } from '../../layout/nav-items';
 import { Empty, Failed, I, PageHead } from '../../ui';
 import { Wait } from '../wait';
 import { Mark } from './connections';
+import { SampleContacts } from './sample';
 import { SignIn } from './shared';
 /** The five pages about getting an email out, as tabs. */
 export function SendingTabs() {
@@ -24,6 +25,9 @@ function Lists({ c }: { c: Connection }) {
     {bad ? <div className="p-3"><Failed text={bad} onRetry={get} /></div> : !o ? <p role="status" className="p-4 text-sm text-muted">Asking {info?.name ?? c.name}</p> : o.audiences.length ? <ul className="divide-y divide-line">{o.audiences.map((a) => <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><span className="text-muted"><I n="users" size={15} /></span><span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>{a.note && <span className="shrink-0 text-xs text-muted tabular-nums">{a.note}</span>}</li>)}</ul> : <p className="p-4 text-sm text-muted">There are no lists on this platform yet. Create one there, then refresh.</p>}</section>;
 }
 export function Audience() {
+  const sample = app.use((s) => !!s.user?.sample); return sample ? <><SendingTabs /><SampleContacts /></> : <RealAudience />;
+}
+function RealAudience() {
   const user = app.use((s) => s.user), ready = app.use((s) => s.ready), all = data.use((s) => s.connections), l = all?.filter((c) => c.kind === 'send'); useEffect(() => { if (user) void load('connections'); }, [user]);
   return <><SendingTabs /><PageHead title="Audience" note="Your contacts live in the platform that sends your email, so consent and unsubscribes stay in one place. Here you see its lists and segments, and a campaign picks one of them." />
     {!ready || (user && !l) ? <Wait k="connections" /> : !user ? <SignIn>Lists come from a connected platform, and connections are kept in your account.</SignIn> : l!.length ? <div className="grid gap-4">{l!.map((c) => <Lists key={c.id} c={c} />)}</div> : <Empty icon="users" title="No platform is connected">Connect the one that holds your contacts, and its lists show up here.<span className="mt-3 block"><Link href="/sending" className="btn btn-dark btn-sm">See sending platforms</Link></span></Empty>}</>;

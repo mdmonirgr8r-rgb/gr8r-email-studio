@@ -3,6 +3,7 @@ import type { EmailDoc } from '@/lib/email/schema';
 import { q, tx } from './db';
 import { HttpError } from './http';
 import { ADAPTERS } from './send';
+import { refuseSample } from './sample';
 import { isOwner } from './testing';
 /** The sender of Gr8r itself. It does two things: it proves that an account address belongs to the person, and it sends that person a test of their own email. Campaigns never go through it. */
 const provider = (): 'resend' | 'brevo' => (process.env.MAIL_PROVIDER === 'brevo' ? 'brevo' : 'resend'), key = () => process.env.MAIL_KEY || (provider() === 'resend' ? process.env.MAIL_RESEND_KEY : '') || '', from = () => { const v = (process.env.MAIL_FROM ?? '').trim(), m = /^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/.exec(v); return m ? { name: m[1].replace(/^"|"$/g, '') || 'Gr8r Email Studio', email: m[2] } : /^\S+@\S+\.\S+$/.test(v) ? { name: 'Gr8r Email Studio', email: v } : null; };
@@ -14,6 +15,7 @@ const post = async (to: string, m: { subject: string; html: string; text: string
 const sha = (id: string, c: string) => createHash('sha256').update(`${id}:${c}`).digest('hex');
 export const isVerified = async (id: string) => !!(await q<{ v: string | null }>('select verified_at as v from users where id = $1', [id]))[0]?.v;
 export async function sendCode(u: { id: string; email: string }) {
+  await refuseSample(u.id);
   if (!canVerify()) throw new HttpError(503, NOT_SET, 'not_configured'); const code = String(randomInt(1e5, 1e6)), text = `Enter ${code} in Gr8r Email Studio to confirm this address. It works for 15 minutes.\n\nIf you did not ask for it, ignore this email.`;
   try { await post(u.email, { subject: `${code} is your Gr8r Email Studio code`, text, html: `<p style="font:16px/1.5 Helvetica,Arial,sans-serif">${text.replace(/\n\n/g, '</p><p style="font:16px/1.5 Helvetica,Arial,sans-serif">')}</p>` }); } catch (e) { console.error('[gr8r-mail]', (e as Error).message); throw new HttpError(502, 'The code could not be sent. Try again in a minute.', 'provider'); }
   await q(`insert into email_codes (user_id, hash, tries, expires_at) values ($1,$2,0, now() + interval '15 minutes') on conflict (user_id) do update set hash = excluded.hash, tries = 0, expires_at = excluded.expires_at`, [u.id, sha(u.id, code)]);
@@ -29,6 +31,7 @@ const COLS = 'id, address, subject, status, reason, created_at as "createdAt"', 
 export async function testState(u: { id: string; email: string; plan: 'free' | 'pro' }) { const [[{ n }], verified, last] = await Promise.all([q<{ n: number }>(USED, [u.id]), isVerified(u.id), q<TestRow>(`select ${COLS} from email_tests where user_id = $1 order by created_at desc limit 5`, [u.id])]); return { configured: canVerify(), why: canVerify() ? '' : NOT_SET, detail: detail(u), address: u.email, verified, max: DAILY, left: Math.max(0, DAILY - n), last }; }
 /** One email to the person who asks, and to nobody else. The place in the daily limit is taken before anything is sent. */
 export async function sendSelf(u: { id: string; email: string; plan: 'free' | 'pro' }, m: { doc: EmailDoc; subject: string; html: string; text: string; design?: string }): Promise<TestRow> {
+  await refuseSample(u.id);
   if (!canVerify()) throw new HttpError(503, NOT_SET, 'not_configured'); if (!(await isVerified(u.id))) throw new HttpError(403, 'Confirm your own address first.', 'verify'); const subject = `[Test] ${m.subject}`.slice(0, 300);
   const row = await tx(async (t) => { await t('select id from users where id = $1 for update', [u.id]); const [{ n }] = await t<{ n: number }>(USED, [u.id]); if (n >= DAILY) throw new HttpError(429, `You have used your ${DAILY} tests for today. The next one is free again within 24 hours.`, 'limit'); const own = m.design ? (await t('select 1 from email_designs where id = $1 and user_id = $2', [m.design, u.id])).length : 0; const [r] = await t<TestRow>(`insert into email_tests (user_id, design_id, address, subject, provider) values ($1,$2,$3,$4,$5) returning ${COLS}`, [u.id, own ? m.design : null, u.email, subject, provider()]); return r; });
   try { const id = await post(u.email, { subject, html: m.html, text: m.text, replyTo: u.email, fromName: m.doc.sender.name ? `${m.doc.sender.name}, test` : undefined }); await q('update email_tests set message_id = $2 where id = $1', [row.id, id]); return row; }

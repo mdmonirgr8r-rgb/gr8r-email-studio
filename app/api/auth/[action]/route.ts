@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { body, HttpError, ip, json, limit, route } from '@/lib/server/http';
-import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
+import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireReal, realUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
 import { NO_STORAGE, q, storageMode } from '@/lib/server/db';
 import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/testing';
 type C = { params: Promise<{ action: string }> };
@@ -11,7 +11,7 @@ export const POST = route<C>(async (req, { params }) => {
     case 'register': {
       limit(`reg:${ip(req)}`, 10, 3600e3);
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
-      const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS)) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
+      const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
       if (!u) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
@@ -29,23 +29,23 @@ export const POST = route<C>(async (req, { params }) => {
       await startSession(u.id, !!demo && b.email === demo.email && !!u.temp_pass); return json({ user: publicUser(entitle(u)) });
     }
     /* Everything open, without an email or a password. Only a test server answers. */
-    case 'demo': { if (!testStage()) throw new HttpError(404, 'Not found.'); limit(`demo:${ip(req)}`, 30, 3600e3); const now = await currentUser(); return json({ user: publicUser(now?.plan === 'pro' ? now : await startGuest()) }); }
+    case 'demo': { if (!testStage()) throw new HttpError(404, 'Not found.'); limit(`demo:${ip(req)}`, 30, 3600e3); const now = await realUser(); return json({ user: publicUser(now?.plan === 'pro' ? now : await startGuest()) }); }
     case 'logout': await endSession(); return json({ ok: true });
-    case 'profile': { const u = await requireUser(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
+    case 'profile': { const u = await requireReal(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
     /* Marks the signed in account as the owner's test account. Only a server on this computer answers. */
     case 'test-pro': {
-      const u = await requireUser(), b = await body(req, z.object({ on: z.boolean() })), host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').replace(/:\d+$/, '');
+      const u = await requireReal(), b = await body(req, z.object({ on: z.boolean() })), host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').replace(/:\d+$/, '');
       if (testStage() !== 'local' || !['localhost', '127.0.0.1', '[::1]'].includes(host)) throw new HttpError(404, 'Not found.');
-      await q(b.on ? 'insert into test_access (user_id) values ($1) on conflict do nothing' : 'delete from test_access where user_id = $1', [u.id]); return json({ user: publicUser((await currentUser())!) });
+      await q(b.on ? 'insert into test_access (user_id) values ($1) on conflict do nothing' : 'delete from test_access where user_id = $1', [u.id]); return json({ user: publicUser((await realUser())!) });
     }
     case 'password': {
-      const u = await requireUser(); limit(`pw:${u.id}`, 8, 600e3);
+      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3);
       const b = await body(req, z.object({ current: z.string().max(200), password })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
       if (!(await checkPassword(b.current, r.pass))) throw new HttpError(403, 'Your current password is incorrect.', 'credentials');
       await q('update users set pass = $2, temp_pass = false where id = $1', [u.id, await hashPassword(b.password)]); await q('delete from sessions where user_id = $1', [u.id]); await startSession(u.id); return json({ ok: true });
     }
     case 'delete': {
-      const u = await requireUser(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ password: z.string().max(200) })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
+      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ password: z.string().max(200) })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
       if (!(await checkPassword(b.password, r.pass))) throw new HttpError(403, 'Your password is incorrect.', 'credentials');
       if (u.plan === 'pro' && u.stripe_customer) throw new HttpError(409, 'Cancel your subscription first, then delete the account.', 'subscribed');
       await endSession(); await q('delete from users where id = $1', [u.id]); return json({ ok: true });

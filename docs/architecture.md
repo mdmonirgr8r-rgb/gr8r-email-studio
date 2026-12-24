@@ -60,6 +60,10 @@ A save is a database transaction that writes the email and its version, and it c
 
 On a host without `DATABASE_URL` every route that would write answers 503 with the code `storage`. Nothing falls back to the disk of the server, which hosts empty at any time. The one exception is a private test site in demo mode, see `lib/server/demo-store.ts` and [deployment.md](deployment.md).
 
+## The sample workspace
+
+A sample workspace is a row in `users` that points at its owner with `sample_of`. A cookie says which of the two is open, and `currentUser` then returns the sample account with the plan of the person. Every query is bound to an account already, so the data cannot mix. `realUser` and `requireReal` are for the account itself: password, billing, keys, connected apps, and comments on the emails of others. `refuseSample` in `lib/server/sample.ts` reads the database and stands in `using`, `deliver`, `sendCode` and `sendSelf`, which every way out has to pass. Removing the workspace deletes that one row, and everything in it goes along.
+
 ## The editor
 
 The email editor has four parts. It takes the whole window, without the bar and rail of the workspace. Its own rail opens Templates, Blocks, Layers, Assets and the Brand kit in the left panel (`tools.tsx`). The canvas takes the rest, and the inspector is on the right. Both panels resize and close.

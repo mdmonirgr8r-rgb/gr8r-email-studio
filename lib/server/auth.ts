@@ -9,8 +9,9 @@ import { LIMITS, type Plan } from '../plans';
 import { demoAccount, demoToken, demoTokenEnd, guestOf, guestToken, GUESTS, hasTestPro, testStage } from './testing';
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
 const COOKIE = 'gr8r_email_session', DAYS = 30;
+export const WORKSPACE = 'gr8r_email_workspace';
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean }
+export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean }
 /** Every query that loads a person uses these columns and then entitle(), so the plan is decided in one place. */
 export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass'].map((c) => `${a}.${c}`).join()}, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
 export const entitle = (u: User): User => (u.plan !== 'pro' && hasTestPro(u) ? { ...u, plan: 'pro', testing: true } : u);
@@ -28,20 +29,26 @@ export async function startSession(userId: string, demo = false) {
 export async function putGuestRow(id: string) { await q('insert into users (id,email,name,pass,temp_pass) values ($1,$2,$3,$4,true) on conflict do nothing', [id, `${id}${GUESTS}`, 'Demo', await hashPassword(randomBytes(24).toString('hex'))]); }
 async function putGuest(id: string, token: string, end: Date) { await putGuestRow(id); await q('insert into sessions select $1, id, $3 from users where id = $2 on conflict do nothing', [sha(token), id, end]); }
 export async function startGuest(): Promise<User> { const { id, token } = guestToken(DAYS), end = guestOf(token)!.end; await putGuest(id, token, end); (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: PUBLIC_URL.startsWith('https'), path: '/', expires: end }); const [u] = await q<User>(`select ${userCols()} from users where id = $1`, [id]); return entitle(u); }
-export async function endSession() { const c = await cookies(), t = c.get(COOKIE)?.value; if (t) await q('delete from sessions where token_hash = $1', [sha(t)]); c.delete(COOKIE); }
+export async function endSession() { const c = await cookies(), t = c.get(COOKIE)?.value; if (t) await q('delete from sessions where token_hash = $1', [sha(t)]); c.delete(COOKIE); c.delete(WORKSPACE); }
 /** Makes the demo account when it is missing. One whose password was changed is left alone. */
 export async function putDemo() { const d = demoAccount(); if (d && !(await q('select 1 from users where email = $1 and not temp_pass', [d.email])).length) await q('insert into users (email,name,pass,temp_pass) values ($1,$2,$3,true) on conflict (email) do update set pass = excluded.pass where users.temp_pass', [d.email, 'Demo Pro', await hashPassword(d.password)]); }
 /** Brings a signed demo login back after the test database was emptied. */
 async function revive(token: string) { const guest = guestOf(token); if (guest) { await putGuest(guest.id, token, guest.end); return true; } const end = demoTokenEnd(token); if (!end) return false; await putDemo(); return (await q('insert into sessions select $1, id, $3 from users where email = $2 and temp_pass on conflict do nothing returning user_id', [sha(token), demoAccount()!.email, end])).length > 0; }
-export async function currentUser(): Promise<User | null> {
+/** The person who is signed in, whichever workspace is open. For the account itself: password, billing, keys, connected apps. */
+export async function realUser(): Promise<User | null> {
   const t = (await cookies()).get(COOKIE)?.value; if (!t) return null;
   const find = () => q<User>(`select ${userCols('u')} from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()`, [sha(t)]); let [u] = await find(); if (!u && /^(demo|guest)\./.test(t)) { await revive(t); [u] = await find(); } const guest = u && guestOf(t); if (guest) await pull(guest.id);
   return u && !blocked(u) ? entitle(u) : null;
 }
+/** Whose data is on the screen. In the sample workspace that is the sample account, so real and invented data never meet in a query. */
+export async function currentUser(): Promise<User | null> {
+  const u = await realUser(); if (!u || (await cookies()).get(WORKSPACE)?.value !== 'sample') return u; const [s] = await q<{ id: string }>('select id from users where sample_of = $1', [u.id]); return s ? { ...u, id: s.id, stripe_customer: null, sample: true } : u;
+}
+export async function requireReal() { const u = await realUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export async function requireUser() { const u = await currentUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export const limits = (u: { plan: Plan } | null) => LIMITS[u?.plan ?? 'free'];
 export const needPro = (what: string) => new HttpError(402, `${what} is part of Pro.`, 'upgrade');
-export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, canTest: testStage() === 'local' && u.plan !== 'pro' });
+export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, sample: !!u.sample, canTest: testStage() === 'local' && u.plan !== 'pro' });
 /** API keys: only a hash is stored. Access ends the moment the owner's plan does. */
 export async function keyUser(req: Request): Promise<User> {
   const k = /^Bearer\s+(lum_[\w-]{20,})$/i.exec(req.headers.get('authorization') ?? '')?.[1];

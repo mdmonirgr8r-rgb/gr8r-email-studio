@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { appUrl, HttpError, json, route } from '@/lib/server/http';
-import { requireUser } from '@/lib/server/auth';
+import { requireReal } from '@/lib/server/auth';
 import { q } from '@/lib/server/db';
 type C = { params: Promise<{ action: string }> };
 const env = (k: string) => process.env[k];
@@ -13,7 +13,7 @@ export const POST = route<C>(async (req, { params }) => {
   const { action } = await params;
   if (action === 'webhook') return webhook(req);
   const origin = req.headers.get('origin'); if (origin && new URL(origin).host !== (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) throw new HttpError(403, 'Cross-origin request refused.');
-  const u = await requireUser(); ready(); const url = appUrl(req);
+  const u = await requireReal(); ready(); const url = appUrl(req);
   if (action === 'checkout') {
     if (u.plan === 'pro' && !u.testing) throw new HttpError(409, 'You already have Pro.', 'already');
     const s = await stripe<{ url: string }>('checkout/sessions', { mode: 'subscription', 'line_items[0][price]': env('STRIPE_PRICE_ID')!, 'line_items[0][quantity]': '1', client_reference_id: u.id, ...(u.stripe_customer ? { customer: u.stripe_customer } : { customer_email: u.email }), success_url: `${url}/account?upgraded=1`, cancel_url: `${url}/pro` });

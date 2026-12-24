@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* "Load demo data" opens a sample workspace beside the real one: eight emails, 250 contacts at example.com, three campaigns, a report and a page of creator earnings. Every page says that it is sample data. The server refuses to send, connect, upload or share from it. One click removes all of it. Migration `0003_sample` adds a column and a table, and changes nothing that exists.
+
 * A new account starts with two questions: what will you send, and your website. The site gives name, logo, colors and fonts, and three free templates show in that look. Both can be skipped, and Getting started on Home leads back to them.
 * Four hints in the editor for the first email: write, add a block, look at the phone version, open Preview. Each one goes when its thing is done, and all of them can be skipped.
 

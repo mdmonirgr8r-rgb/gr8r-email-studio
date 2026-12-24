@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { appUrl, body, HttpError, json, limit, route } from '@/lib/server/http';
+import { refuseSample } from '@/lib/server/sample';
 import { needPro, requireUser } from '@/lib/server/auth';
 import { own, using } from '@/lib/server/connections';
 import { canVerify, isVerified } from '@/lib/server/mail';
@@ -12,7 +13,7 @@ import { fillSamples } from '@/lib/email/tags';
 import { toText } from '@/lib/email/text';
 /** Five addresses at most and ten tests an hour, so this can never stand in for a campaign. */
 export const POST = route(async (req) => {
-  const u = await requireUser(), b = await body(req, z.object({ doc: docSchema, connection: z.uuid(), to: z.array(z.email('That is not an email address')).min(1, 'Enter at least one address').max(5, 'A test goes to 5 addresses at most'), from: z.email('Enter the sender address'), extra: z.string().max(60).optional() })); allow(b.doc, u.plan);
+  const u = await requireUser(); await refuseSample(u.id); const b = await body(req, z.object({ doc: docSchema, connection: z.uuid(), to: z.array(z.email('That is not an email address')).min(1, 'Enter at least one address').max(5, 'A test goes to 5 addresses at most'), from: z.email('Enter the sender address'), extra: z.string().max(60).optional() })); allow(b.doc, u.plan);
   /* Free accounts test to their own confirmed address. Pro can add colleagues. */
   const others = b.to.filter((t) => t.toLowerCase() !== u.email.toLowerCase()); if (others.length && u.plan !== 'pro') throw needPro('Sending tests to other addresses'); if (others.length < b.to.length && canVerify() && !(await isVerified(u.id))) throw new HttpError(403, 'Confirm your own address first.', 'verify');
   limit(`send-test:${u.id}`, 10, 3600e3); if (!b.doc.subject.trim()) throw new HttpError(400, 'Write a subject line first.', 'invalid');

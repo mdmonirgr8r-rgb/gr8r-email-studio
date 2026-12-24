@@ -7,3 +7,5 @@ export const SENDING: readonly Place[] = [['/campaigns', 'Campaigns', 'send'], [
 export const isEditor = (path: string) => path.startsWith('/editor/');
 const under = (path: string, h: string) => path === h || path.startsWith(`${h}/`);
 export const isHere = (path: string, h: string) => (h === '/' ? path === '/' : h === '/campaigns' ? SENDING.some(([s]) => under(path, s)) : under(path, h));
+/** Pages that only the sample workspace fills. */
+export const SAMPLE = [['/audience', 'Contacts'], ['/campaigns', 'Campaigns'], ['/report', 'Report'], ['/earnings', 'Earnings']] as const;

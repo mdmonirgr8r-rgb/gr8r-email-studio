@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { appUrl, body, HttpError, json, limit, route } from '@/lib/server/http';
+import { refuseSample } from '@/lib/server/sample';
 import { requireUser } from '@/lib/server/auth';
 import { q } from '@/lib/server/db';
 import { view, type Conn } from '@/lib/server/connections';
@@ -16,7 +17,7 @@ const input = z.discriminatedUnion('kind', [
 ]);
 /** The key is tried before anything is stored. A connection that does not work is never saved as one that does. */
 export const POST = route(async (req) => {
-  const u = await requireUser(); limit(`connect:${u.id}`, 30, 600e3); const b = await body(req, input), [{ n }] = await q<{ n: number }>('select count(*)::int as n from connections where user_id = $1', [u.id]); if (n >= 30) throw new HttpError(409, 'You have 30 connections. Remove one first.', 'limit');
+  const u = await requireUser(); await refuseSample(u.id, 'The sample workspace has no connections.'); limit(`connect:${u.id}`, 30, 600e3); const b = await body(req, input), [{ n }] = await q<{ n: number }>('select count(*)::int as n from connections where user_id = $1', [u.id]); if (n >= 30) throw new HttpError(409, 'You have 30 connections. Remove one first.', 'limit');
   let config: Record<string, unknown> = {}, secret: Record<string, string> = {}, name = b.name ?? '', provider = '';
   if (b.kind === 'mcp') { await publicUrl(b.url); if (/^(host|content-|cookie|transfer-encoding|connection)/i.test(b.header ?? '')) throw new HttpError(400, 'That header cannot be used.', 'invalid'); if ((b.auth === 'bearer' || b.auth === 'header') && !b.key) throw new HttpError(400, 'Enter the key.', 'invalid'); provider = 'mcp'; config = { url: b.url, auth: b.auth, ...(b.auth === 'header' ? { header: b.header ?? 'X-API-Key' } : {}) }; if (b.key) secret = { key: b.key }; }
   else { const info = b.kind === 'ai' ? aiInfo(b.provider) : senderInfo(b.provider); if (!info) throw new HttpError(400, 'Unknown service.', 'invalid'); provider = info.id; name ||= info.name; for (const f of info.fields) { const v = b.values[f.id] || f.options?.[0][0] || ''; if (!v && !f.optional) throw new HttpError(400, `Enter the ${f.label.toLowerCase()}.`, 'invalid'); if (f.options && !f.options.some(([k]) => k === v)) throw new HttpError(400, `Choose a ${f.label.toLowerCase()}.`, 'invalid'); if (/[\r\n]/.test(v)) throw new HttpError(400, 'A key cannot contain line breaks.', 'invalid'); if (f.secret) secret[f.id] = v; else if (v) config[f.id] = v; } if (provider === 'gemini') config.freeOnly = b.values.freeOnly !== 'no'; if (config.baseUrl) await publicUrl(String(config.baseUrl)); }
