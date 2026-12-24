@@ -45,6 +45,24 @@ Every line is JSON with `event`, `level` and `release`. Search for `request_fail
 
 ## Database
 
+`DATABASE_URL` alone decides where work is kept (`lib/server/storage.ts`):
+
+| Server | Without `DATABASE_URL` | With it |
+|---|---|---|
+| Production | The build stops | PostgreSQL |
+| Preview with `GR8R_STAGE=staging` | Demo storage in memory. The editor says "Saved on this device only" | PostgreSQL. The notice disappears by itself |
+| Preview | Saving is off | PostgreSQL |
+| Your computer | A local file in `.data` | PostgreSQL |
+
+Neon, free plan, through Vercel:
+
+1. Project, Storage, Create Database, Neon. Connect it to **Preview only**, without a prefix, so the variable is called `DATABASE_URL`.
+2. Create a second one and connect it to **Production only**. A database that belongs to one of them refuses the other.
+3. Leave the option that makes a database branch for each deployment off. Each branch would start with its own copy, and emails would seem to vanish between previews.
+4. Deploy again. `/api/health` has to answer `"storage":"postgres"`.
+
+Going back: remove `DATABASE_URL` from Preview and deploy again. The database itself is not touched.
+
 Migrations run by themselves at the first request of a new version, once, under a lock. Never edit a file that ran.
 
 Backup:

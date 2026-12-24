@@ -3,7 +3,7 @@ import { createStore } from './store';
 import { api, ApiError, app, fail, toast } from './app';
 import { load } from './email-data';
 import { usedTemplate } from './email-library';
-import { dropWork, keepWork, type Work } from './recovery';
+import { dropWork, keepWork, listWork, type Work } from './recovery';
 import { applyBrand } from '@/lib/email/brand';
 import * as ops from '@/lib/email/ops';
 import { groundOf, secBg } from '@/lib/email/look';
@@ -79,6 +79,13 @@ export interface SaveError { code: string; message: string; /** The email is gon
 const SAY: Record<string, string> = { offline: 'You are offline. The changes are kept in this browser and go out when the connection is back.', missing: 'This email no longer exists on the server. Nothing you see here is lost: save it as a new email.', conflict: 'This email was changed in another tab or by someone else. Save yours as a new email, or load the other version.', signin: 'You are signed out. Sign in again in another tab, then press Retry.', storage: 'The server cannot store emails right now.' };
 /** Writes the current state into this browser. It runs shortly after every change and does not depend on the server. */
 export async function keep(why?: string): Promise<boolean> { clearTimeout(keeping); keeping = undefined; const s = ed.get(), d = s.design; if (!d || !s.doc || d.local) return true; const ok = await keepWork({ id: d.id, name: d.name, doc: s.doc, rev: d.rev, at: Date.now(), user: app.get().user?.id ?? null, why }); if (ed.get().error && ed.get().error!.kept !== ok) ed.set((x) => ({ error: x.error && { ...x.error, kept: ok } })); return ok; }
+/** After the server has confirmed a save. A database keeps it, so the copy here can go. A test server without one can forget, so there the copy stays. */
+export async function settle(d: { id: string; name: string; rev: number }, doc: EmailDoc): Promise<boolean> { if (!app.get().temporary) { void dropWork(d.id); return true; } return keepWork({ id: d.id, name: d.name, doc, rev: d.rev, saved: d.rev, at: Date.now(), user: app.get().user?.id ?? null }); }
+/** Work that is only in this browser: changes that never arrived, and emails that the server had and lost. What the person deleted is neither. */
+export async function onlyHere(user: string | null): Promise<Work[]> {
+  const l = (await listWork(user)).filter((w) => w.doc.sections.length), kept = l.filter((w) => w.saved !== undefined); if (!kept.length) return l; if (!user) return l.filter((w) => w.saved === undefined);
+  try { const [a, b] = await Promise.all([api<{ designs: DesignMeta[] }>('email/designs'), api<{ designs: DesignMeta[] }>('email/designs?trash')]), there = new Set([...a.designs, ...b.designs].map((d) => d.id)); return l.filter((w) => w.saved === undefined || !there.has(w.id)); } catch { return l.filter((w) => w.saved === undefined); }
+}
 function later() { clearTimeout(timer); clearTimeout(keeping); keeping = setTimeout(() => void keep(), 250); if (ed.get().error?.gone) { ed.set({ status: 'error' }); return; } timer = setTimeout(() => void saveNow(), 1200); }
 /** Saves now. "Saved" only shows after the server has answered that the database took it. */
 export async function saveNow(label?: string): Promise<boolean> {
@@ -89,8 +96,9 @@ export async function saveNow(label?: string): Promise<boolean> {
     try {
       const r = d.fresh ? (await api<{ design: Design }>('email/designs', 'POST', { name: d.name, doc })).design : await api<{ rev: number; updatedAt: string }>(`email/designs/${d.id}`, 'PATCH', { name: d.name, doc, rev: ed.get().design!.rev, label });
       if (!Number.isInteger(r?.rev)) throw new ApiError(502, 'The server did not confirm the save.', 'unconfirmed'); const id = d.fresh ? (r as Design).id : d.id, before = d.id; wait = 4000;
+      const kept = ed.get().doc !== doc || (await settle({ id, name: d.name, rev: r.rev }, doc)); /* Without a database and without a copy here, nothing is safe, and it must not say so. */
       ed.set((x) => ({ design: x.design?.id === before ? { ...x.design, id, fresh: undefined, doc, rev: r.rev, updatedAt: r.updatedAt, ...(d.fresh ? { createdAt: (r as Design).createdAt } : {}) } : x.design, status: x.doc === doc && x.design?.name === d.name ? 'saved' : 'dirty', error: null }));
-      if (d.fresh) { history.replaceState(null, '', `/editor/${id}`); void dropWork(before); dispatchEvent(new CustomEvent('em-created', { detail: { from: before, to: id } })); } if (ed.get().status === 'dirty') later(); else { clearTimeout(keeping); void dropWork(id); } return true;
+      if (d.fresh) { history.replaceState(null, '', `/editor/${id}`); if (before !== id) void dropWork(before); dispatchEvent(new CustomEvent('em-created', { detail: { from: before, to: id } })); } if (ed.get().status === 'dirty') later(); else { clearTimeout(keeping); if (!kept) { ed.set({ status: 'error', error: { code: 'full', message: 'This test site has no database, and this browser does not allow a copy.', gone: false, kept: false } }); return false; } } return true;
     } catch (e) {
       const x = e instanceof ApiError ? e : new ApiError(0, (e as Error).message, 'error'), gone = x.code === 'missing' || x.code === 'conflict'; /* A test server that started again has lost this email. The browser still has all of it, so it is made again. */ if (x.code === 'missing' && app.get().temporary && !again) { again = true; try { await saveAsNew(); return true; } catch { /* the banner explains it */ } finally { again = false; } } ed.set({ status: 'error', error: { code: x.code, message: SAY[x.code] ?? x.message, gone, kept: true } }); await keep(x.code);
       if (!gone && (x.status === 0 || x.status === 429 || x.status >= 500)) { timer = setTimeout(() => void saveNow(), wait); wait = Math.min(60_000, wait * 2); } return false;
@@ -99,9 +107,9 @@ export async function saveNow(label?: string): Promise<boolean> {
 }
 if (typeof window !== 'undefined') { addEventListener('pagehide', () => { if (keeping) void keep(); }); addEventListener('online', () => { if (ed.get().status === 'error' && !ed.get().error?.gone) void saveNow(); }); }
 /** Puts what is on the canvas into a new email and carries on there. The way out when the old one cannot be saved. */
-export async function saveAsNew(w?: { name: string; doc: EmailDoc; id: string }): Promise<string> { const s = ed.get(), from = w ?? { name: s.design!.name, doc: s.doc!, id: s.design!.id }; const { design } = await api<{ design: Design }>('email/designs', 'POST', { name: w ? from.name : `${from.name}${s.error?.code === 'conflict' ? ' copy' : ''}`.slice(0, 120), doc: from.doc }); if (!design?.id) throw new Error('The server did not confirm the new email.'); await dropWork(from.id); if (!w) { ed.set({ design: { ...design, doc: from.doc }, status: ed.get().doc === from.doc ? 'saved' : 'dirty', error: null }); history.replaceState(null, '', `/editor/${design.id}`); if (ed.get().status === 'dirty') later(); } return design.id; }
+export async function saveAsNew(w?: { name: string; doc: EmailDoc; id: string }): Promise<string> { const s = ed.get(), from = w ?? { name: s.design!.name, doc: s.doc!, id: s.design!.id }; const { design } = await api<{ design: Design }>('email/designs', 'POST', { name: w ? from.name : `${from.name}${s.error?.code === 'conflict' ? ' copy' : ''}`.slice(0, 120), doc: from.doc }); if (!design?.id) throw new Error('The server did not confirm the new email.'); await dropWork(from.id); await settle(design, from.doc); if (!w) { ed.set({ design: { ...design, doc: from.doc }, status: ed.get().doc === from.doc ? 'saved' : 'dirty', error: null }); history.replaceState(null, '', `/editor/${design.id}`); if (ed.get().status === 'dirty') later(); } return design.id; }
 /** Drops the local version and shows what the server has. */
-export async function loadServer() { const d = ed.get().design!; const { design } = await api<{ design: Design }>(`email/designs/${d.id}`); await dropWork(d.id); openDesign(design); }
+export async function loadServer() { const d = ed.get().design!; const { design } = await api<{ design: Design }>(`email/designs/${d.id}`); await dropWork(d.id); await settle(design, design.doc); openDesign(design); }
 /** Sends the linked copy in this email back to its saved block, and from there into every other linked email. */
 export async function updateBlock(id: string): Promise<number> {
   if (!(await saveNow())) throw new Error('Save this email first. See the message at the top.'); const s = ed.get(), all = s.doc!.sections, at = all.findIndex((x) => x.id === id), link = all[at]?.link; if (!link) return 0; let from = at; while (from > 0 && all[from - 1].link?.id === link.id && all[from - 1].link!.at < all[from].link!.at) from--; const run: Section[] = []; for (let i = from, p = -1; i < all.length && all[i].link?.id === link.id && all[i].link!.at > p; i++) { run.push(all[i]); p = all[i].link!.at; }

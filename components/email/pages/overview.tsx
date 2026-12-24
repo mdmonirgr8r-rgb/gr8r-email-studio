@@ -10,7 +10,7 @@ import { FEATURED } from '@/lib/email/templates/facets';
 import { I, Segmented } from '../../ui';
 import { Wait } from '../wait';
 import { groupsOf, makeCollection, NewCollection } from './collections';
-import { belongs, EmailList, useEmails, type Show } from './designs';
+import { belongs, EmailList, Unsaved, useEmails, type Show } from './designs';
 import { TemplateCard, useLibrary } from './shared';
 import { TemplateSheet } from './templates';
 const byId = (id: string) => TEMPLATE_META.find((t) => t.id === id)!;
@@ -29,7 +29,7 @@ export function Overview() {
   return <>
     <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3"><h1 className="min-w-0 truncate text-xl font-semibold tracking-[-0.015em]">{e.user ? `${e.user.name.split(' ')[0]}’s workspace` : 'Your workspace'}</h1>
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto"><label className="relative"><span className="sr-only">Find an email</span><span className="pointer-events-none absolute top-2 left-2.5 text-muted"><I n="search" size={14} /></span><input className="field h-8 w-[180px] pl-8" placeholder="Find an email" value={q} onChange={(x) => setQ(x.target.value)} /></label><select aria-label="Sort" className="field h-8 !w-auto !px-2 !text-xs" value={sort} onChange={(x) => setSort(x.target.value as Sort)}><option value="edited">Last edited</option><option value="made">Newest</option><option value="name">By name</option></select><Segmented label="Show as" value={rows ? 'rows' : 'cards'} options={[['cards', <I key="c" n="grid" size={14} />, 'Cards'], ['rows', <I key="r" n="list" size={14} />, 'List']]} onChange={(v) => prefs.set({ emailRows: v === 'rows' })} /><button className="btn btn-dark btn-sm" onClick={() => app.set({ creating: true })}><I n="plus" size={15} />New email</button></div></header>
-    <section><Head title={q ? 'Emails that match' : 'Recent emails'}>{!q && mine.length > 0 && <More href="/emails">All emails</More>}</Head>
+    {!q && <Unsaved />}<section><Head title={q ? 'Emails that match' : 'Recent emails'}>{!q && mine.length > 0 && <More href="/emails">All emails</More>}</Head>
       {!e.ready ? <Wait k="designs" text="Loading your emails" /> : shown.length ? <EmailList e={e} list={shown} rows={rows} before={q ? undefined : fresh} /> : q ? <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-muted">No email matches “{q}”. <button className="font-medium text-accent-deep underline" onClick={() => setQ('')}>Clear the search</button></p> : <First />}</section>
     <section className="mt-9"><Head title="Folders and collections"><button className="btn btn-ghost btn-sm ml-auto text-muted" onClick={() => setMake(true)}><I n="plus" size={14} />New collection</button></Head>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{FOLDERS.map(([s, name, icon]) => <li key={s}><Folder href={s === 'all' ? '/emails' : `/emails?show=${s}`} icon={icon} name={name} n={all.filter((d) => belongs(d, s, e.state(d)?.[0], starred)).length} /></li>)}{groups.slice(0, 10).map((g) => <li key={g.name}><Folder href={`/collections?name=${encodeURIComponent(g.name)}`} icon="folder" name={g.name} n={g.list.length} /></li>)}</ul>{groups.length > 10 && <p className="mt-3 flex"><More href="/collections">All {groups.length} collections</More></p>}</section>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* "Saved" now means that a database has the email. A test site without one says "Saved on this device only", keeps a copy in the browser, and offers it on Home and Emails when the server has lost it. Before, that copy was deleted after the save.
+* The save state reads "Saving", "Saved", "Saved on this device only" or "Not saved. Retry".
 * New advanced inspector. Typography, Alignment, Spacing and distance, Layout, Position, Fill, Stroke, Effects and Export stand in the same order for every item, each group shows only what that item can do, and groups remember whether they are open. Properties can be searched, values can be pulled, and Shift steps by ten.
 * Fills can be solid, linear, radial or, on sections, a picture. Gradients have up to eight stops with opacity and an angle. Letters can have a gradient too.
 * Ten effects that can be stacked, ordered, hidden, copied and saved: inner shadow, drop shadow, layer blur, background blur, noise, texture, glass, shader, 3D transform and perspective. What mail apps cannot show is drawn as a picture when the email is previewed, exported, tested or shared. The effect stays editable.

@@ -3,19 +3,19 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { app, local } from '@/lib/client/app';
 import { ago, data, load } from '@/lib/client/email-data';
-import { drafts } from '@/lib/client/email';
-import { listWork, type Work } from '@/lib/client/recovery';
+import { drafts, onlyHere } from '@/lib/client/email';
+import type { Work } from '@/lib/client/recovery';
 import { I, Popover } from '../ui';
 interface Note { id: string; icon: string; tone: string; title: string; text: string; href: string; at: string }
 /** What needs attention, read from real states: campaigns, connections and work that never reached the account. Nothing is made up to fill the list. */
 function useNotes(): Note[] {
   const user = app.use((s) => s.user), ready = app.use((s) => s.ready), storage = app.use((s) => s.storage), camp = data.use((s) => s.campaigns), cons = data.use((s) => s.connections), [work, setWork] = useState<Work[]>([]), [mine, setMine] = useState(0);
-  useEffect(() => { if (!ready) return; if (user) { void load('campaigns'); void load('connections'); void listWork(user.id).then((l) => setWork(l.filter((w) => w.doc.sections.length && Date.now() - w.at > 5000))); } setMine(user ? 0 : drafts().length); }, [ready, user]);
+  useEffect(() => { if (!ready) return; if (user) { void load('campaigns'); void load('connections'); void onlyHere(user.id).then((l) => setWork(l.filter((w) => Date.now() - w.at > 5000))); } setMine(user ? 0 : drafts().length); }, [ready, user]);
   return useMemo(() => {
     const l: Note[] = [];
     for (const c of camp ?? []) { if (c.status === 'draft') continue; const [icon, tone, title] = c.status === 'failed' ? ['alert-triangle', 'text-bad', `${c.name} was not sent`] : c.status === 'sent' ? ['circle-check', 'text-ok-deep', `${c.name} was sent`] : c.status === 'scheduled' ? ['clock', 'text-muted', `${c.name} is scheduled`] : ['send', 'text-muted', `${c.name} is going out`]; l.push({ id: c.id, icon, tone, title, text: c.message, href: `/campaigns/${c.id}`, at: c.updatedAt }); }
     for (const c of cons ?? []) if (c.status === 'error') l.push({ id: c.id, icon: 'plug', tone: 'text-bad', title: `${c.name} has a problem`, text: c.message, href: c.kind === 'send' ? '/sending' : '/connections', at: c.checkedAt ?? '' });
-    for (const w of user ? work : []) l.push({ id: w.id, icon: 'history', tone: 'text-warn', title: `Changes to ${w.name} are only in this browser`, text: 'Saving did not go through. Open Emails to keep them.', href: '/emails', at: new Date(w.at).toISOString() });
+    for (const w of user ? work : []) l.push({ id: w.id, icon: 'history', tone: 'text-warn', title: w.saved === undefined ? `Changes to ${w.name} are only in this browser` : `${w.name} is only in this browser`, text: w.saved === undefined ? 'Saving did not go through. Open Emails to keep them.' : 'The server lost it. Open Emails to restore it.', href: '/emails', at: new Date(w.at).toISOString() });
     if (mine) l.push({ id: 'drafts', icon: 'info', tone: 'text-muted', title: `${mine === 1 ? '1 draft is' : `${mine} drafts are`} only in this browser`, text: storage ? 'Sign in and they move to your account.' : 'They stay here, because this server has no database.', href: storage ? '/signin' : '/emails', at: '' });
     return l.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
   }, [camp, cons, work, mine, user, storage]);
