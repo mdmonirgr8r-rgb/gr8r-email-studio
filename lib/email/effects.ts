@@ -14,8 +14,8 @@ export const FX: Record<EffectType, { name: string; icon: string; on: Partial<Re
   bgblur: { name: 'Background blur', icon: 'layers', on: { box: 'css', button: 'css' }, note: 'Apple Mail shows it. Everywhere else the fill is solid.' },
   noise: { name: 'Noise', icon: 'grid', on: { image: 'picture', button: 'layer', box: 'layer' }, note: 'Outlook on Windows shows it on sections only.' },
   texture: { name: 'Texture', icon: 'table', on: { image: 'picture', button: 'layer', box: 'layer' }, note: 'Outlook on Windows shows it on sections only.' },
-  glass: { name: 'Glass', icon: 'cloud', on: { box: 'css', button: 'css' }, note: 'Apple Mail blurs what is behind it. Everywhere else it is a solid color, mixed to look the same.' },
-  shader: { name: 'Shader', icon: 'magic-wand', on: { box: 'layer', button: 'layer' }, note: 'Outlook on Windows shows it on sections only.' },
+  glass: { name: 'Glass', icon: 'cloud', on: { image: 'picture', box: 'css', button: 'css' }, note: 'Apple Mail blurs what is behind it. Everywhere else it is a solid color, mixed to look the same.' },
+  shader: { name: 'Shader', icon: 'magic-wand', on: { image: 'picture', box: 'layer', button: 'layer' }, note: 'Outlook on Windows shows it on sections only.' },
   tilt: { name: '3D transform', icon: 'package', on: { text: 'picture', image: 'picture', button: 'picture' }, note: '' },
   persp: { name: 'Perspective', icon: 'expand', on: { text: 'picture', image: 'picture', button: 'picture' }, note: '' },
 };

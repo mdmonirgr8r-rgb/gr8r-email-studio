@@ -1,4 +1,4 @@
-import { TEMPLATE_META, type TemplateMeta } from './meta';
+import { CATEGORIES, TEMPLATE_META, type TemplateMeta } from './meta';
 /** Sorted by hand, by looking at each design. */
 export const INDUSTRIES = ['Any business', 'Software', 'Retail', 'Food and drink', 'Agency and studio', 'Events and culture', 'Finance', 'Media'] as const, LAYOUTS = ['One column', 'Split', 'Grid', 'Rows and tables', 'Card'] as const, STYLES = ['Minimal', 'Editorial', 'Bold', 'Playful', 'Dark', 'Elegant', 'Technical'] as const;
 type Row = [industry: number, layout: number, style: number];
@@ -13,9 +13,6 @@ export const facets = (t: TemplateMeta) => { const [i, l, s] = F[t.id] ?? [0, 0,
 export const FEATURED = ['studio-newsletter', 'product-announcement', 'magazine', 'product-showcase', 'agency-newsletter', 'event-invitation', 'saas-welcome', 'community-update', 'limited-offer', 'new-collection'];
 /** Newest first means the ones that were made last. */
 export const byNewest = [...TEMPLATE_META].reverse();
-/** The shelves of the marketplace. They are made from the ten categories and the hand sorted styles, so no template is left out. */
-export const SHELVES: readonly { id: string; name: string; has: (t: TemplateMeta) => boolean }[] = [
-  { id: 'newsletter', name: 'Newsletter', has: (t) => t.category === 'Newsletter' }, { id: 'ecommerce', name: 'E-commerce', has: (t) => t.category === 'E-commerce' }, { id: 'marketing', name: 'Marketing', has: (t) => t.category === 'Promotions & Sales' }, { id: 'saas', name: 'SaaS', has: (t) => t.category === 'SaaS & Technology' },
-  { id: 'editorial', name: 'Editorial', has: (t) => facets(t).style === 'Editorial' || t.tags.includes('editorial') }, { id: 'announcement', name: 'Announcement', has: (t) => t.category === 'Product Launch' || /announcement/i.test(t.name) }, { id: 'transactional', name: 'Transactional', has: (t) => t.category === 'Transactional' },
-  { id: 'welcome', name: 'Welcome', has: (t) => t.category === 'Welcome & Onboarding' }, { id: 'events', name: 'Events', has: (t) => t.category === 'Events & Community' }, { id: 'business', name: 'Business', has: (t) => t.category === 'Business & Corporate' }, { id: 'portfolio', name: 'Portfolio', has: (t) => t.category === 'Creative & Portfolio' },
-];
+/** The shelves of the marketplace are the categories themselves, so a template stands on exactly one and the numbers add up to all of them. */
+const slug = (c: string) => c.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+export const SHELVES: readonly { id: string; name: string; has: (t: TemplateMeta) => boolean }[] = CATEGORIES.map((c) => ({ id: slug(c), name: c, has: (t) => t.category === c }));

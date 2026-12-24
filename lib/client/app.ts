@@ -4,7 +4,7 @@ import type { Plan } from '@/lib/plans';
 export interface Account { id: string; email: string; name: string; plan: Plan; createdAt: string; planUntil: string | null; billing: boolean; testing?: boolean; canTest?: boolean }
 export interface Toast { id: number; text: string; tone: 'ok' | 'bad' | 'plain'; action?: { label: string; href?: string; run?: () => void } }
 export const app = createStore({ ready: false, user: null as Account | null, /** False on a server without a database. */ storage: true, /** A test site where one click opens a Pro account. */ demo: false, /** Work is kept in the memory of a test server and can disappear. */ temporary: false, toasts: [] as Toast[], drawer: false, /** The New email dialog. */ creating: false });
-export const local = createStore({ emailRows: false, /** Someone who closed Getting started does not need it again. */ guideOff: false, /** When notifications were last looked at. */ seen: 0 }, { key: 'gr8r.email.local', keys: ['emailRows', 'guideOff', 'seen'] });
+export const local = createStore({ emailRows: false, /** Someone who closed Getting started does not need it again. */ guideOff: false, /** What Home showed last time, so the space for it is there before the data is. */ homeCount: 0, guideDone: false, /** When notifications were last looked at. */ seen: 0 }, { key: 'gr8r.email.local', keys: ['emailRows', 'guideOff', 'homeCount', 'guideDone', 'seen'] });
 
 let n = 0;
 export function toast(text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) { const id = ++n; app.set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text).slice(-2), { id, text, tone, action }] })); setTimeout(() => dismiss(id), action || tone === 'bad' ? 7000 : 2800); }

@@ -28,7 +28,7 @@ export function buttonOf(t: Theme, b: BlockOf<'button'>) {
   return { kind, fill, color: (b.color ?? (kind === 'solid' ? 'onaccent' : fill)) as Color, family: face(t, b.font, 'body'), size: b.size ?? 15, weight: b.weight ?? 600, ls: b.ls ?? 0, caps: !!b.caps, radius: b.radius ?? t.radius, px: b.px ?? 26, py: b.py ?? 14, full: !!b.full, align: b.align ?? 'left' };
 }
 /** Horizontal space between columns, split so every edge column keeps the section edge. */
-export const gutter = (s: Section, i: number): [number, number] => { const g = s.cols.length > 1 ? (s.gap ?? 24) : 0, n = s.cols.length; return [i ? g / 2 : 0, i < n - 1 ? g / 2 : 0]; };
+export const gutter = (s: Section, i: number): [number, number] => { const g = s.cols.length > 1 ? (s.gap ?? 24) : 0, n = s.cols.length, cut = (k: number) => Math.round((g * k) / n); /* Every column gives up the same share of the gaps, so columns of one width stay equal, the middle one too. */ return [cut(i), i < n - 1 ? g - cut(i + 1) : 0]; };
 export const inner = (t: Theme, s: Section) => t.width - secPad(s)[1] - secPad(s)[3] - (s.border && /[lr]/.test(s.border.sides ?? 'trbl') ? s.border.w * 2 : 0);
 export const colWidth = (t: Theme, s: Section, i: number) => { const [l, r] = gutter(s, i), c = s.cols[i], p = c.pad ?? [0, 0, 0, 0]; return Math.floor((inner(t, s) * c.w) / 100 - l - r - p[1] - p[3] - (c.border ? c.border.w * 2 : 0)); };
 /** Margins become padding while a block has no background of its own, because mail apps treat margins differently. */
@@ -43,13 +43,17 @@ export const groundOf = (t: Theme, under: Color | undefined) => paint(t, under) 
 export const socialLook = (t: Theme, b: { look?: 'dark' | 'light' | 'gray' | 'text' }, under: Color | undefined) => b.look ?? (luma(groundOf(t, under)) < .3 ? 'light' : 'dark');
 export const clockColors = (t: Theme, b: { fg?: string; back?: string }, under: Color | undefined) => { const back = b.back ?? groundOf(t, under); return { back, fg: b.fg ?? [paint(t, 'ink'), '#ffffff', '#191919'].find((c) => contrast(c, back) >= 4.5) ?? '#191919' }; };
 export const secBg = (s: Section): Color => s.bg ?? 'paper';
+/** A strong color is part of the brand. White, gray, cream and pale tints are not. */
+export const keepsColor = (h: string) => { if (!/^#[\da-f]{6}$/i.test(h)) return false; const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v) >= 90; };
+/** Whether a section looks the same in dark mode. Colored ones do unless a person says otherwise. */
+export const keepsDark = (t: Theme, s: Section) => s.keep ?? keepsColor(paint(t, secBg(s) || 'canvas'));
 /** Bands in a fixed color, the text color or the accent keep their design in dark mode. Only light grounds turn dark. */
 const stays = (c: Color) => !!c && (!isToken(c) || c === 'ink' || c === 'accent' || c === 'onaccent' || c === 'muted');
 /** Colors for things that stand on `under`. In dark mode they follow the ground, and are lifted until they can be read. The canvas and the exporter both use this. */
 export function shades(t: Theme, dark: boolean, under: Color) {
   const light = (c: Color) => paint(t, c), p = darkOf(t); if (!dark || p === t.colors || stays(under)) return { ground: (c: Color) => (dark && c && !stays(c) ? p[c as Token] : light(c)), text: light, mark: light, button: (fill: Color, ink: Color) => ({ fill: light(fill), ink: light(ink) }) };
   const mark = (c: Color) => (isToken(c) ? p[c] : c), bg = p[(under || 'canvas') as Token], read = (v: string, on: string, need: number) => { for (let i = 0; i < 10 && contrast(v, on) < need; i++) v = mixHex(v, luma(on) < .2 ? '#ffffff' : '#111111', .2); return v; };
-  return { ground: (c: Color) => (c && !stays(c) ? p[c as Token] : light(c)), mark, text: (c: Color) => (c ? read(mark(c), bg, Math.min(4.5, contrast(light(c), light(under || 'canvas')))) : ''), button: (fill: Color, ink: Color) => { const f = mark(fill); return { fill: f, ink: read(mark(ink), f, Math.min(4.5, contrast(light(ink), light(fill)))) }; } };
+  return { ground: (c: Color) => (c && !stays(c) ? p[c as Token] : light(c)), mark, text: (c: Color) => (c ? read(mark(c), bg, Math.min(4.5, contrast(light(c), light(under || 'canvas')))) : ''), /* A filled button is a decision of the brand and is never recolored. */ button: (fill: Color, ink: Color) => ({ fill: light(fill), ink: light(ink) }) };
 }
 export const css = (t: Theme, c: Color | undefined, dark = false) => paint(t, c, dark) || 'transparent';
 export const sidesOf = (s?: string) => ['t', 'r', 'b', 'l'].map((x) => (s ?? 'trbl').includes(x));

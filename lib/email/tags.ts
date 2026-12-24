@@ -7,6 +7,8 @@ export type TagId = (typeof KNOWN_TAGS)[number]['id'];
 export const TAG = /\{\{\s*([a-z][a-z0-9_.]*)\s*(?:\|([^{}]*))?\}\}/g;
 const SAMPLE = new Map<string, string>(KNOWN_TAGS.map((t) => [t.id, t.sample]));
 /** Sample values for previews and test sends. Unknown tags stay visible, so nobody misses one that will not be filled. */
+/** Stands in for a picture that a merge tag brings. */
+export const SAMPLE_PHOTO = '/email/art/cups.jpg';
 export const fillSamples = (s: string) => s.replace(TAG, (all, id: string, fb?: string) => SAMPLE.get(id) ?? fb ?? all);
 export const PLATFORMS = ['html', 'mailchimp', 'klaviyo', 'hubspot', 'brevo', 'instantly', 'resend', 'sendgrid', 'customerio', 'mailgun'] as const;
 export type Platform = (typeof PLATFORMS)[number];

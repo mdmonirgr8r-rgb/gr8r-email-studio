@@ -11,7 +11,8 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | `BLOB_STORE_ID` (set by Vercel when a Blob store is connected), `BLOB_READ_WRITE_TOKEN` or `S3_*` | Its own | Its own | Uploaded images. Without either they are kept in the database |
 | `CRON_SECRET` | | Yes | Lets Vercel start the daily job. `openssl rand -hex 32` |
 | `APP_URL` | | Yes | Public address. Images in sent emails use it |
-| `MAIL_PROVIDER`, `MAIL_KEY`, `MAIL_FROM` | Optional | Optional | Test emails to the own address, and address confirmation |
+| `MAIL_PROVIDER`, `MAIL_KEY`, `MAIL_FROM` | Optional | Optional | Test emails to the own address, and address confirmation. With Resend only the key and a sender on a verified domain are needed |
+| `OWNER_EMAIL` | Optional | Optional | This account sees technical hints, such as which of these settings is missing |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | Test keys | Live keys | Pro. The webhook is `/api/billing/webhook` with `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted` |
 | `ASSET_BASE_URL` | Optional | Optional | Address of the built in images, when a CDN serves them |
 | `GR8R_STAGE`, `DEMO_PRO_EMAIL`, `DEMO_PRO_PASSWORD`, `OWNER_EMAIL` | Optional | Never | Pro for testing |

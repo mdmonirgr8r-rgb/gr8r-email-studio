@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { api, app } from '@/lib/client/app';
-import { ed, select } from '@/lib/client/email';
+import { api, app, toast } from '@/lib/client/app';
+import { ed, edit, select, undo } from '@/lib/client/email';
+import { applyFix, FIXES } from '@/lib/email/fix';
+import { nodeName } from './canvas';
 import { FATES, report, type Fate } from '@/lib/email/compat';
-import { allBlocks } from '@/lib/email/ops';
+import { allBlocks, find } from '@/lib/email/ops';
 import { visible, type EmailDoc } from '@/lib/email/schema';
 import { validate, type Issue } from '@/lib/email/validate';
 import { I } from '../ui';
@@ -16,10 +18,22 @@ export function useIssues(doc: EmailDoc): Issue[] {
 }
 export const toFix = (l: Issue[]) => l.filter((i) => i.level !== 'tip').length;
 const GROUPS = [['error', 'Fix before sending', 'text-bad'], ['warn', 'Check', 'text-warn'], ['tip', 'Tips', 'text-muted']] as const;
+/** Checks that say the same thing differ only in names and numbers. */
+const kindOf = (i: Issue) => `${i.level}:${i.auto ?? ''}:${i.text.replace(/“[^”]*”|"[^"]*"/g, '#').replace(/\d[\d.]*/g, '#')}`;
+export const grouped = (l: Issue[]) => { const m = new Map<string, Issue[]>(); for (const i of l) m.set(kindOf(i), [...(m.get(kindOf(i)) ?? []), i]); return [...m.values()]; };
+const goTo = (id: string, done: () => void) => { select(id); done(); requestAnimationFrame(() => document.querySelector(`#em-page [data-node="${id}"]`)?.scrollIntoView({ block: 'center' })); };
+/** One row for each kind of problem. Pressing it leads to the first place, and again to the next. */
+function Row({ l, tone, icon, onPick, onFix }: { l: Issue[]; tone: string; icon: string; onPick?: () => void; onFix?: () => void }) {
+  const [open, setOpen] = useState(false), i = l[0], places = [...new Set(l.map((x) => x.id).filter((x): x is string => !!x))], many = l.length > 1, doc = ed.use((s) => s.doc), name = (id: string) => { const f = doc && find(doc, id); return f ? nodeName(f) : 'Layer'; };
+  const words = <><span className={`mt-0.5 shrink-0 ${tone}`}><I n={icon} size={14} /></span><span className="min-w-0 flex-1 break-words"><span className="font-medium">{i.text}</span>{many && <span className="ml-1.5 inline-block rounded bg-subtle px-1.5 text-2xs font-semibold tabular-nums">{l.length}<span className="sr-only"> places</span></span>}{i.fix && <span className="block text-muted">{i.fix}</span>}</span></>;
+  return <li><div className="flex items-start gap-1">{places.length && onPick ? <button className="flex min-w-0 flex-1 gap-2 rounded-md p-2 text-left text-xs hover:bg-subtle" aria-expanded={many ? open : undefined} onClick={() => (many ? setOpen(!open) : goTo(places[0], onPick))}>{words}</button> : <div className="flex min-w-0 flex-1 gap-2 p-2 text-xs">{words}</div>}{onFix && <button className="btn btn-line btn-sm mt-1 !h-7 !px-2 !text-xs" title={FIXES[i.auto!]} onClick={onFix}>{many ? 'Fix all' : 'Fix'}</button>}</div>
+    {open && many && onPick && <ul className="mb-1 ml-8 grid">{places.map((id) => <li key={id}><button className="w-full truncate rounded px-2 py-1 text-left text-xs text-soft hover:bg-subtle" onClick={() => goTo(id, onPick)}>{name(id)}</button></li>)}</ul>}</li>;
+}
 /** One list for the editor, the preview and the campaign. Every line that has a place in the email leads to it. */
 export function Issues({ list, onPick }: { list: Issue[]; onPick?: () => void }) {
   if (!list.length) return <p className="flex items-center gap-2 text-sm"><span className="text-ok-deep"><I n="circle-check" size={16} /></span>No problems found.</p>;
-  return <div className="grid gap-3">{GROUPS.map(([level, title, tone]) => { const l = list.filter((i) => i.level === level); return l.length > 0 && <section key={level} aria-label={title}><h3 className="px-2 text-2xs font-semibold text-muted">{title} ({l.length})</h3><ul className="mt-1 grid gap-0.5">{l.map((i, n) => { const inner = <><span className={`mt-0.5 shrink-0 ${tone}`}><I n={level === 'tip' ? 'info' : 'alert-triangle'} size={14} /></span><span className="min-w-0 break-words"><span className="font-medium">{i.text}</span>{i.fix && <span className="block text-muted">{i.fix}</span>}</span></>; return <li key={n}>{i.id && onPick ? <button className="flex w-full gap-2 rounded-md p-2 text-left text-xs hover:bg-subtle" onClick={() => { select(i.id!); onPick(); requestAnimationFrame(() => document.querySelector(`#em-page [data-node="${i.id}"]`)?.scrollIntoView({ block: 'center' })); }}>{inner}</button> : <div className="flex gap-2 p-2 text-xs">{inner}</div>}</li>; })}</ul></section>; })}</div>;
+  const repair = (l: Issue[]) => { edit((d) => applyFix(d, l[0].auto!, l.map((x) => x.id!))); toast(l.length === 1 ? 'Fixed' : `${l.length} places fixed`, 'plain', { label: 'Undo', run: undo }); };
+  return <div className="grid gap-3">{GROUPS.map(([level, title, tone]) => { const l = list.filter((i) => i.level === level); return l.length > 0 && <section key={level} aria-label={title}><h3 className="px-2 text-2xs font-semibold text-muted">{title} ({l.length})</h3><ul className="mt-1 grid gap-0.5">{grouped(l).map((g) => <Row key={kindOf(g[0])} l={g} tone={tone} icon={level === 'tip' ? 'info' : 'alert-triangle'} onPick={onPick} onFix={onPick && g[0].auto ? () => repair(g) : undefined} />)}</ul></section>; })}</div>;
 }
 interface Link { url: string; id: string }
 const linksOf = (d: EmailDoc): Link[] => { const out: Link[] = [], put = (url: string | undefined, id: string) => { if (url && /^https?:\/\//i.test(url) && !/\{\{/.test(url) && !out.some((x) => x.url === url)) out.push({ url, id }); }; for (const b of allBlocks(visible(d))) { if ('href' in b) put(b.href, b.id); if ('items' in b) b.items.forEach((i) => put(i.href, b.id)); if ('html' in b) for (const m of b.html.matchAll(/href="([^"]+)"/g)) put(m[1].replace(/&amp;/g, '&'), b.id); } return out.slice(0, 40); };

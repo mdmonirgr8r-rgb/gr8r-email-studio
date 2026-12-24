@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, app, fail } from '@/lib/client/app';
-import { create, drafts, ed, type DesignMeta } from '@/lib/client/email';
+import { create, drafts, ed, openSoon, type DesignMeta } from '@/lib/client/email';
 import { TEMPLATE_META, preview, type TemplateMeta } from '@/lib/email/templates/meta';
 import type { EmailDoc } from '@/lib/email/schema';
 import { DemoButton } from '../../demo';
@@ -12,7 +12,7 @@ import { library, openLibrary, toggleFavorite } from '@/lib/client/email-library
 import { EmailCanvas } from '../canvas';
 import '../email.css';
 /** Creates a design and opens it. The button that started it shows the wait. */
-export function useStart() { const router = useRouter(), [busy, setBusy] = useState(''); return { busy, start: async (o: Parameters<typeof create>[0], key = 'new', ask?: { prompt: string; versions: number }) => { if (busy) return; setBusy(key); try { const id = await create(ask && !Object.keys(o).length ? { name: 'Untitled email' } : o); if (ask) { sessionStorage.setItem(`gr8r.ask.${id}`, JSON.stringify(ask)); ed.set({ right: 'ai', small: 'right' }); } else ed.set({ right: 'design', small: 'canvas' }); router.push(`/editor/${id}`); } catch (e) { fail(e); setBusy(''); } } }; }
+export function useStart() { const router = useRouter(), [busy, setBusy] = useState(''); return { busy, start: async (o: Parameters<typeof create>[0], key = 'new', ask?: { prompt: string; versions: number }) => { if (busy) return; setBusy(key); if (!ask && (o.template || o.doc)) { /* The editor opens at once, and the email is made meanwhile. */ const t = metaOf(o.template ?? null); openSoon(o, { name: t?.name, picture: t && preview(t.id), bg: t?.bg }); ed.set({ right: 'design', small: 'canvas' }); router.push('/editor/opening'); return; } try { const id = await create(ask && !Object.keys(o).length ? { name: 'Untitled email' } : o); if (ask) { sessionStorage.setItem(`gr8r.ask.${id}`, JSON.stringify(ask)); ed.set({ right: 'ai', small: 'right' }); } else ed.set({ right: 'design', small: 'canvas' }); router.push(`/editor/${id}`); } catch (e) { fail(e); setBusy(''); } } }; }
 /** Loads favorites once the account is known. */
 export const useLibrary = () => { const u = app.use((s) => s.user); useEffect(() => { void openLibrary(); }, [u]); };
 export const metaOf = (id: string | null) => TEMPLATE_META.find((t) => t.id === id);

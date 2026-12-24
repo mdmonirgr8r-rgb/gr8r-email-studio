@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+* Tests to yourself: 20 a day for everyone. When sending is not set up, people read "Test sending is not ready yet. Connect your own platform." Only the owner of the site sees what is missing.
+* Pages for pricing, help, terms and privacy, with robots.txt and a sitemap. The legal text is a marked placeholder. The 404 page follows the theme.
+* Web fonts are requested in exactly the weights an email uses. For all 50 templates a test compares weight, size and color of every text on the canvas with the finished email.
+* A countdown shows on shared pages. The plain text view fills merge tags like the HTML. The export and the checklist read one list.
+* Preview starts light, also on a dark computer. Sections with a strong color keep it in dark mode, which can be changed for each section. Filled buttons are never recolored.
+* A template opens the editor at once. Home keeps its layout while it loads and shows no number that it does not know.
+* New blocks use a darker step of the brand orange, so white labels can be read. The review blocks hold no invented person. Columns of one width are equal.
+* Checks of one kind share a row, with the places behind it and a button that repairs all of them where no decision is needed.
+* When two tabs change one email, both versions are shown side by side.
+* Selection toolbars stay off the text, and the plus shows at the seam between sections. Glass, shader, 3D and blend modes are for pictures only.
+* Marketplace shelves are the ten categories, with the same names everywhere. Trending counts people over seven days and waits for enough of them.
+
 * "Saved" now means that a database has the email. A test site without one says "Saved on this device only", keeps a copy in the browser, and offers it on Home and Emails when the server has lost it. Before, that copy was deleted after the save.
 * The save state reads "Saving", "Saved", "Saved on this device only" or "Not saved. Retry".
 * New advanced inspector. Typography, Alignment, Spacing and distance, Layout, Position, Fill, Stroke, Effects and Export stand in the same order for every item, each group shows only what that item can do, and groups remember whether they are open. Properties can be searched, values can be pulled, and Shift steps by ten.

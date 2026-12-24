@@ -9,6 +9,7 @@ import * as ops from '@/lib/email/ops';
 import { groundOf, secBg } from '@/lib/email/look';
 import { luma, type Block, type EmailDoc, type Section, type Theme } from '@/lib/email/schema';
 import type { Place } from '@/lib/email/ops';
+import { readable } from '@/lib/email/presets';
 import { copyLook, itemOf, pasteLook, patchAll, unlinkColors, type Copied } from '@/lib/email/styles';
 import { held } from './hold';
 export interface DesignMeta { id: string; name: string; kind: 'design' | 'template'; collection: string; templateId: string | null; shareToken: string | null; subject: string; updatedAt: string; createdAt: string; local?: boolean; /** Not saved anywhere yet. */ fresh?: boolean; deletedAt?: string; archivedAt?: string | null }
@@ -59,7 +60,7 @@ export const setTheme = (p: Partial<Theme>, k = 'theme') => edit((d) => ops.patc
 function here(d: EmailDoc, sections: boolean): Place { const f = ed.get().sel[0] ? ops.find(d, ed.get().sel[0]) : null; if (!f || (f.section.lock && !sections)) return { section: f ? f.si + 1 : d.sections.length }; if (sections) return { section: f.si + 1 }; return f.block ? { col: f.col!.id, at: f.bi! + 1 } : { col: (f.col ?? f.section.cols[0]).id, at: (f.col ?? f.section.cols[0]).blocks.length }; }
 /** The check mark has a dark and a light file. A new one gets the file that can be seen where it lands. */
 const suit = <T extends Block[] | Section[]>(l: T, d: EmailDoc, to: Place): T => { const at = 'col' in to ? ops.find(d, to.col) : null, fix = (b: Block, under: string): Block => (b.type === 'image' && /\/icon-check(-dark|-light)?\.png$/.test(b.src) ? { ...b, src: `/email/art/icon-check-${luma(groundOf(d.theme, under as never)) < .3 ? 'light' : 'dark'}.png` } : b); return (l as (Block | Section)[]).map((x) => ('cols' in x ? { ...x, cols: x.cols.map((c) => ({ ...c, blocks: c.blocks.map((b) => fix(b, c.bg || secBg(x) || 'canvas')) })) } : fix(x, at?.col?.bg || (at ? secBg(at.section) : 'paper') || 'canvas'))) as T; };
-export function add(items0: Block[] | Section[], to0?: Place) { const d = ed.get().doc; if (!d || !items0.length) return; const to = to0 ?? here(d, 'cols' in items0[0]), items = suit(items0, d, to); const ids = items.map((i) => i.id); edit((x) => ops.insert(x, items, to), { sel: [ids[0]], fresh: ids }); if (ed.get().right !== 'design') ed.set({ right: 'design' }); requestAnimationFrame(() => document.querySelector(`[data-node="${ids[0]}"]`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
+export function add(items0: Block[] | Section[], to0?: Place) { const d = ed.get().doc; if (!d || !items0.length) return; const to = to0 ?? here(d, 'cols' in items0[0]), items = suit(readable(items0, d.theme), d, to); const ids = items.map((i) => i.id); edit((x) => ops.insert(x, items, to), { sel: [ids[0]], fresh: ids }); if (ed.get().right !== 'design') ed.set({ right: 'design' }); requestAnimationFrame(() => document.querySelector(`[data-node="${ids[0]}"]`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
 export const removeSel = () => { const l = free(ed.get().sel); if (l.length) edit((d) => l.reduce((x, i) => (ops.find(x, i) ? ops.remove(x, i) : x), d), { sel: [] }); };
 export const duplicateSel = () => { const l = ed.get().sel, d = ed.get().doc; if (!l.length || !d) return; let doc = d; const out: string[] = []; for (const i of l) { const r = ops.duplicate(doc, i); doc = r.doc; out.push(r.id); } commit(doc, { sel: out, fresh: out }); };
 export const nudgeSel = (by: 1 | -1) => { const l = free(ed.get().sel); if (l.length === 1) edit((d) => ops.nudge(d, l[0], by)); };
@@ -129,6 +130,13 @@ export async function create(o: { name?: string; doc?: EmailDoc; template?: stri
   let { doc, name } = o; if (o.template) { const t = await api<{ doc: EmailDoc; name: string }>(`email/templates/${o.template}`); doc = t.doc; name ??= t.name; }
   const now = new Date().toISOString(), d: Design = { id: localId(), name: name ?? 'Untitled email', kind: 'design', collection: o.collection ?? '', templateId: o.template ?? null, shareToken: null, subject: '', createdAt: now, updatedAt: now, rev: 1, local: true, doc: ops.freshDoc(doc ?? ops.blankDoc()) };
   if (!putDraft(d)) throw new Error('This browser is blocking storage. Sign in to start an email.'); return d.id;
+}
+/** An email that is being made while the editor already opens. The picture stands in until it is there. */
+export interface Opening { made: Promise<Design>; name: string; picture?: string; bg?: string }
+export const opening = { now: null as Opening | null };
+export function openSoon(o: Parameters<typeof create>[0], look: { name?: string; picture?: string; bg?: string }) {
+  const made = (async () => { if (o.template) usedTemplate(o.template); if (app.get().user) return (await api<{ design: Design }>('email/designs', 'POST', o)).design; const id = await create({ ...o }); const d = drafts().find((x) => x.id === id); if (!d) throw new Error('This browser is blocking storage. Sign in to start an email.'); return d; })();
+  made.catch(() => { /* the editor says it */ }); opening.now = { made, name: look.name ?? o.name ?? 'Untitled email', picture: look.picture, bg: look.bg };
 }
 /** Moves browser drafts into the account after signing in. */
 export async function claimDrafts() { const l = drafts(); let n = 0; for (const d of l) { try { await api('email/designs', 'POST', { name: d.name, doc: d.doc, from: d.templateId ?? undefined, collection: d.collection || undefined }); dropDraft(d.id); n++; } catch { break; } } if (n) toast(`${n === 1 ? '1 draft' : `${n} drafts`} moved to your account`); return n; }

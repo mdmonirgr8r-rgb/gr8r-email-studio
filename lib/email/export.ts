@@ -13,7 +13,7 @@ import { allBlocks } from './ops';
 import { PRO_BLOCKS } from './presets';
 import { renderEmail } from './render';
 import { visible, type EmailDoc } from './schema';
-import { DIALECTS, fillSamples, translate, type Platform } from './tags';
+import { DIALECTS, fillSamples, SAMPLE_PHOTO, translate, type Platform } from './tags';
 import { toText } from './text';
 export const FORMATS = ['html', 'text', 'json', 'mjml', 'zip', 'figma', 'tokens', 'framer'] as const;
 export type ExportFormat = (typeof FORMATS)[number];
@@ -46,7 +46,7 @@ function settle(s: string, d: EmailDoc, platform: Platform, missing: string[], u
     .replace(/(^|[ \t\u00a0]{2,})(?:(?![ \t\u00a0]{2})[^\n({])*\(\{\{(?:preferences_url|view_url)(?:\|[^{}]*)?\}\}\)/gm, '').replace(/^[^\n:<]*: \{\{(?:preferences_url|view_url)(?:\|[^{}]*)?\}\}$/gm, ''); if (bye) gone.delete('unsubscribe_url'); return { text: out, missing: [...gone] };
 }
 /** HTML with sample values, for previews and single test sends. */
-export async function htmlSample(d: EmailDoc, origin: string, dark = false) { const r = await renderEmail(d, { origin, dark }); return { ...r, html: fillSamples(r.html), subject: fillSamples(d.subject) }; }
+export async function htmlSample(d: EmailDoc, origin: string, dark = false) { const r = await renderEmail(d, { origin, dark }); return { ...r, html: fillSamples(r.html.replace(/(<img\b[^>]*\ssrc=")\{\{[\w.]+\}\}"/g, `$1${origin}${SAMPLE_PHOTO}"`)), subject: fillSamples(d.subject) }; }
 const PUB = join(process.cwd(), 'public');
 export async function imageBytes(src: string): Promise<{ data: Uint8Array; ext: string } | null> {
   const a = /^\/api\/email\/assets\/([\w-]{36})/.exec(src); if (a) { const [r] = await q<Stored & { mime: string }>('select bytes, mime, store, key, url from email_assets where id = $1', [a[1]]), data = r && (await getFile(r)); return data ? { data, ext: r.mime.split('/')[1].replace('jpeg', 'jpg') } : null; }

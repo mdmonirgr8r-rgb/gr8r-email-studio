@@ -9,7 +9,7 @@ type Row = Record<string, unknown>;
 export interface Db { q<T = Row>(sql: string, params?: unknown[]): Promise<T[]>; tx<T>(fn: (q: Db['q']) => Promise<T>): Promise<T>; exec(sql: string): Promise<void> }
 
 export { storageMode };
-export const NO_STORAGE = 'This server has no database, so nothing can be saved in an account here. The site owner has to set DATABASE_URL. Work you do now stays in this browser.';
+export const NO_STORAGE = 'This server has no database, so nothing can be saved in an account here. Work you do now stays in this browser.';
 async function connect(): Promise<Db> {
   if (storageMode() === 'missing') throw new HttpError(503, NO_STORAGE, 'storage');
   if (process.env.DATABASE_URL) {
@@ -41,9 +41,9 @@ async function migrate(q: Db['q'], exec: (s: string) => Promise<unknown>) {
 }
 /** Production and preview must never share a database. The first deployment writes its kind into it, and the other kind is refused. */
 const stage = () => (process.env.VERCEL_ENV === 'production' ? 'production' : process.env.VERCEL_ENV === 'preview' ? 'preview' : process.env.GR8R_STAGE || '');
-async function stamp(q: Db['q']) { const now = stage(); if (!now) return; const [m] = await q<{ value: string }>(`insert into meta values ('environment', $1) on conflict (key) do update set value = meta.value returning value`, [now]); if (m.value !== now) throw new HttpError(503, `This database belongs to the ${m.value} site. Give the ${now} site its own DATABASE_URL.`, 'storage'); }
+async function stamp(q: Db['q']) { const now = stage(); if (!now) return; const [m] = await q<{ value: string }>(`insert into meta values ('environment', $1) on conflict (key) do update set value = meta.value returning value`, [now]); if (m.value !== now) { console.error(`[db] This database belongs to the ${m.value} site. Give the ${now} site its own DATABASE_URL.`); throw new HttpError(503, `This database belongs to the ${m.value} site. The ${now} site needs its own.`, 'storage'); }; }
 /** The database of Gr8r Elements has the icon tables. Starting on it by mistake would mix two products, so it is refused before anything is written. */
-async function alone(q: Db['q']) { if ((await q(`select 1 from information_schema.tables where table_schema = current_schema() and table_name in ('icons', 'collection_items')`)).length) throw new HttpError(503, 'This database belongs to Gr8r Elements. Give Gr8r Email Studio its own DATABASE_URL.', 'storage'); }
+async function alone(q: Db['q']) { if ((await q(`select 1 from information_schema.tables where table_schema = current_schema() and table_name in ('icons', 'collection_items')`)).length) throw new HttpError(503, 'This database belongs to Gr8r Elements. Gr8r Email Studio needs its own.', 'storage'); }
 /** Brings the tables up to date once per version. On a shared database several servers can start together, so one does the work and the others wait for it. */
 export async function prepare(db: Db) {
   const want = createHash('sha256').update((await migrations()).map((m) => m.hash).join('')).digest('hex');

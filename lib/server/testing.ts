@@ -25,5 +25,7 @@ const g = globalThis as unknown as { __gr8rGuestKey?: string }, guestKey = () =>
 const mark = (body: string) => createHmac('sha256', guestKey()).update(`demo-guest:${body}`).digest('base64url');
 export function guestToken(days: number) { const id = randomUUID(), body = `${Date.now() + days * 864e5}.${id}`; return { id, token: `guest.${body}.${mark(body)}` }; }
 export function guestOf(t: string): { id: string; end: Date } | null { const m = /^guest\.((\d{13})\.([\da-f-]{36}))\.([\w-]{43})$/.exec(t); if (!m || !testStage() || +m[2] < Date.now()) return null; return timingSafeEqual(Buffer.from(mark(m[1])), Buffer.from(m[4])) ? { id: m[3], end: new Date(+m[2]) } : null; }
+/** The person who runs this site. Technical hints go to this account only. */
+export const isOwner = (u: { email: string }) => !!mail(process.env.OWNER_EMAIL) && u.email.toLowerCase() === mail(process.env.OWNER_EMAIL);
 /** `granted` is a row in test_access, which only a local server writes. */
 export const hasTestPro = (u: { email: string; granted?: boolean }) => !!testStage() && (!!u.granted || u.email.endsWith(GUESTS) || u.email === mail(process.env.OWNER_EMAIL) || u.email === demoAccount()?.email);

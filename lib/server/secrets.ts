@@ -6,8 +6,8 @@ import { HttpError } from './http';
 let cached: Buffer | null = null;
 function key(): Buffer {
   if (cached) return cached; const env = process.env.CREDENTIALS_KEY;
-  if (env) { const k = Buffer.from(env, 'base64'); if (k.length !== 32) throw new HttpError(503, 'CREDENTIALS_KEY must be 32 bytes in base64. Create one with: openssl rand -base64 32', 'setup'); return (cached = k); }
-  if (process.env.DATABASE_URL || process.env.VERCEL) throw new HttpError(503, 'Connections are off until the site owner sets CREDENTIALS_KEY. Nothing was saved.', 'setup');
+  if (env) { const k = Buffer.from(env, 'base64'); if (k.length !== 32) throw new HttpError(503, 'Connections are off on this site, because its encryption key is not valid.', 'setup'); return (cached = k); }
+  if (process.env.DATABASE_URL || process.env.VERCEL) throw new HttpError(503, 'Connections are off on this site for now. Nothing was saved.', 'setup');
   const dir = process.env.GR8R_DATA ?? join(process.cwd(), '.data'), f = join(dir, 'credentials.key'); if (existsSync(f)) return (cached = Buffer.from(readFileSync(f, 'utf8'), 'base64'));
   mkdirSync(dir, { recursive: true }); const k = randomBytes(32); writeFileSync(f, k.toString('base64'), { mode: 0o600 }); return (cached = k);
 }

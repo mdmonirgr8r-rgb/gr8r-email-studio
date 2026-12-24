@@ -47,7 +47,7 @@ export const unlinkColors = (x: Item, p: Record<string, unknown>): Record<string
 const LOOK = [...TEXT_KEYS, 'align', 'malign', 'pad', 'mpad', 'mar', 'mw', 'bg', 'bgrad', 'grad', 'border', 'radius', 'corners', 'shadow', 'fx', 'op', 'blend', 'rot', 'kind', 'fill', 'px', 'py', 'full', 'bw', 'thick', 'style', 'use'] as const;
 const kindOf = (x: Item) => (isSection(x) ? 'section' : 'blocks' in x ? 'column' : x.type);
 /** Whether an item has this property at all. */
-export const takes = (x: Item, k: string) => { if (k === 'use') return true; const t = kindOf(x); return t === 'section' ? ['pad', 'mpad', 'bg', 'grad', 'border', 'corners', 'shadow', 'fx', 'hide', 'lock'].includes(k) : t === 'column' ? ['pad', 'bg', 'grad', 'border', 'radius', 'corners', 'shadow', 'fx', 'lock'].includes(k) : k in BLOCKS[t as Block['type']].shape; };
+export const takes = (x: Item, k: string) => { if (k === 'use') return true; const t = kindOf(x); return t === 'section' ? ['pad', 'mpad', 'bg', 'grad', 'border', 'corners', 'shadow', 'fx', 'hide', 'keep', 'lock'].includes(k) : t === 'column' ? ['pad', 'bg', 'grad', 'border', 'radius', 'corners', 'shadow', 'fx', 'lock'].includes(k) : k in BLOCKS[t as Block['type']].shape; };
 export interface Copied { from: string; set: Record<string, unknown> }
 export const copyLook = (x: Item): Copied => ({ from: kindOf(x), set: Object.fromEntries(LOOK.filter((k) => takes(x, k) && !(isSection(x) && k === 'radius')).map((k) => [k, rec(x)[k] ?? null])) });
 /** Puts a copied look on items. Only what both kinds share moves over, and empty values clear what was there. */

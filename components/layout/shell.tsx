@@ -5,6 +5,7 @@ import { app, boot } from '@/lib/client/app';
 import { useApplyTheme } from '@/lib/client/theme';
 import { I, Toasts } from '../ui';
 import { NewEmail } from './new-email';
+import Link from 'next/link';
 import { isEditor } from './nav-items';
 import { Drawer, Rail } from './rail';
 import { TopBar } from './top-bar';
@@ -14,13 +15,15 @@ const BrowserMode = () => <p role="alert" className="flex shrink-0 items-center 
 const DemoMode = () => <p role="status" className="flex shrink-0 items-center gap-2 border-b border-line bg-raised px-4 py-1.5 text-xs text-soft md:h-7 md:py-0"><I n="info" size={14} /><span className="md:truncate"><b className="font-semibold">Demo mode.</b> This test site has no database yet, so saved work is temporary and can disappear. Export what you want to keep.</span></p>;
 /** Lists use the width of the window. Pages made of text and forms stay narrow enough to read. */
 const WIDE = /^\/($|emails|templates|assets|collections|blocks|editor|signin)/;
+const FOOT = [['/pricing', 'Pricing'], ['/help', 'Help'], ['/terms', 'Terms'], ['/privacy', 'Privacy']] as const;
+const Foot = () => <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-5 text-xs text-muted"><span className="mr-auto">Gr8r Email Studio</span>{FOOT.map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</footer>;
 /** One frame for the whole application: a bar at the top and a rail at the side. The editor brings its own bar and rail and takes the full window. */
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { boot(); }, []); useApplyTheme();
   const path = usePathname(), full = isEditor(path), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), notice = !storage ? <BrowserMode /> : temporary ? <DemoMode /> : null;
   return <div className={`flex flex-col ${full ? 'h-dvh' : 'min-h-dvh'}`} style={{ '--top': notice ? '76px' : '48px' } as never}><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-accent-strong focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
     {full ? notice : <div className="sticky top-0 z-40"><TopBar />{notice}</div>}
-    <div className="flex min-h-0 flex-1">{!full && <Suspense fallback={<span className="hidden w-[52px] shrink-0 border-r border-line md:block" />}><Rail /></Suspense>}<main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${full ? 'flex min-h-0 flex-col' : ''}`}>{full ? children : <div className={`w-full px-4 pt-5 pb-20 sm:px-6 lg:px-8 ${WIDE.test(path) ? 'max-w-[1680px]' : 'max-w-[1120px]'}`}>{children}</div>}</main></div>
+    <div className="flex min-h-0 flex-1">{!full && <Suspense fallback={<span className="hidden w-[52px] shrink-0 border-r border-line md:block" />}><Rail /></Suspense>}<main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none ${full ? 'flex min-h-0 flex-col' : ''}`}>{full ? children : <div className={`w-full px-4 pt-5 pb-10 sm:px-6 lg:px-8 ${WIDE.test(path) ? 'max-w-[1680px]' : 'max-w-[1120px]'}`}>{children}<Foot /></div>}</main></div>
     <Drawer /><NewEmail /><Toasts /></div>;
 }
 export const MenuButton = () => <button className="btn btn-ghost btn-icon md:hidden" aria-label="Open navigation" onClick={() => app.set({ drawer: true })}><I n="menu" size={18} /></button>;

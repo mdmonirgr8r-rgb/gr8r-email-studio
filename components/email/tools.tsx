@@ -44,7 +44,7 @@ function TemplatesPanel() {
     if (busy) return; setBusy(t.id); const id = ed.get().design!.id;
     try {
       const { doc } = await api<{ doc: EmailDoc }>(`email/templates/${t.id}`), d = ed.get().design!, had = ed.get().doc!.sections.length > 0; if (d.id !== id) return;
-      if (had && !d.local && !anyway && !(await saveNow(`Before ${t.name}`))) { setSheet(null); setStuck(t); return; } setStuck(null); const next = freshDoc(doc); endStep(); commit(next, { sel: next.sections[0] ? [next.sections[0].id] : [] }); if (d.name === 'Untitled email') rename(t.name); usedTemplate(t.id); setSheet(null);
+      if (had && !d.local && !anyway && !(await saveNow(`Before ${t.name}`))) { setSheet(null); setStuck(t); return; } setStuck(null); const next = freshDoc(doc); endStep(); commit(next, { sel: next.sections[0] ? [next.sections[0].id] : [] }); if (d.name === 'Untitled email' || TEMPLATE_META.some((x) => x.name === d.name)) rename(t.name); /* A name that a person typed stays. */ usedTemplate(t.id); setSheet(null);
       ed.set({ right: 'design', small: 'canvas' }); document.getElementById('em-scroll')?.scrollTo({ top: 0 }); requestAnimationFrame(() => dispatchEvent(new Event('em-fit'))); toast(`${t.name} is on the canvas`, 'plain', had ? { label: 'Undo', run: undo } : undefined);
     } catch (e) { fail(e); } finally { setBusy(''); }
   };

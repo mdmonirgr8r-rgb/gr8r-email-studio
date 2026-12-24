@@ -1,3 +1,4 @@
+import { cutsOf, nearest } from './font-weights';
 /** Fonts for email. System fonts work everywhere. Web fonts load in Apple Mail, iOS and a few others, and fall back in Gmail and Outlook. */
 export interface EmailFont { id: string; name: string; stack: string; google?: string; group: 'Works everywhere' | 'Web font'; kind: 'sans' | 'serif' | 'mono' | 'display' }
 const sans = 'Helvetica, Arial, sans-serif', serif = "Georgia, 'Times New Roman', serif", mono = "'Courier New', Courier, monospace";
@@ -13,4 +14,10 @@ export const FONT_MAP = new Map(FONTS.map((f) => [f.id, f]));
 export const CUSTOM_FONT = /^g:([A-Za-z0-9][A-Za-z0-9 ]{1,39}):(sans|serif|mono)$/;
 export function fontOf(id: string): EmailFont { const f = FONT_MAP.get(id), m = f ? null : CUSTOM_FONT.exec(id); return f ?? (m ? web(id, m[1], m[2] as 'sans', { sans, serif, mono }[m[2] as 'sans'], 'wght@400;700') : FONTS[0]); }
 export const fontCss = (id: string) => fontOf(id).stack;
-export const fontUrl = (id: string) => { const g = fontOf(id).google; return g ? `https://fonts.googleapis.com/css2?family=${g}&display=swap` : ''; };
+/** Weights in use, as `600` or `600i`. */
+export type Used = Iterable<string>;
+/** The address of a web font. With `used` it asks for exactly those weights, without it for the usual ones. */
+export function fontUrl(id: string, used?: Used): string {
+  const f = fontOf(id); if (!f.google) return ''; const cuts = used && cutsOf(f.name), url = (axis: string) => `https://fonts.googleapis.com/css2?family=${axis}&display=swap`; if (!used || !cuts) return url(f.google); const pick = new Set([...used].map((u) => `${cuts.italic && u.endsWith('i') ? 1 : 0},${nearest(parseInt(u), cuts.all)}`)); if (!pick.size) pick.add(`0,${nearest(400, cuts.all)}`);
+  const l = [...pick].sort((a, b) => +a[0] - +b[0] || parseInt(a.slice(2)) - parseInt(b.slice(2))), name = f.name.replace(/ /g, '+'); return url(l.some((x) => x[0] === '1') ? `${name}:ital,wght@${l.join(';')}` : `${name}:wght@${l.map((x) => x.slice(2)).join(';')}`);
+}
