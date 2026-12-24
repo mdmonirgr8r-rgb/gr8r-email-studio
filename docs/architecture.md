@@ -64,6 +64,8 @@ On a host without `DATABASE_URL` every route that would write answers 503 with t
 
 The email editor has four parts. It takes the whole window, without the bar and rail of the workspace. Its own rail opens Templates, Blocks, Layers, Assets and the Brand kit in the left panel (`tools.tsx`). The canvas takes the rest, and the inspector is on the right. Both panels resize and close.
 
+There is a second frame around the same editor, off by default (`ui.shell` in `lib/client/email.ts`, kept in the browser). `frame.tsx` has its top bar and bottom bar, `main-panel.tsx` its right panel, `bar-parts.tsx` what both frames share. With two canvases the one that is worked on carries the id `em-page`, handles and the caret, and both carry `data-live`. Which one it is decides the values in the panel, the same as the screen size does. `lib/email/works.ts` reads the list of `compat.ts` for each mail app. To make the new frame the default, change the first value of `shell` to `new`.
+
 From 1024 px up the panels sit beside the canvas. Below that they lie over it, and under 768 px they are drawers from the bottom with the tabs in a bar.
 
 The theme never touches the document.

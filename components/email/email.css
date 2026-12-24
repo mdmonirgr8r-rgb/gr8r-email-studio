@@ -90,3 +90,13 @@
 @media (pointer: coarse) { .em-props .em-number, .em-props .field, .em-props [role='radiogroup'], .em-props .btn { min-height: 36px; } .em-props [role='radiogroup'] button { height: 32px !important; } }
 /* A picture whose address leads nowhere stays visible, so it can be selected and repaired. */
 #em-page img[data-broken] { display: block; width: 100%; min-height: 96px; background: repeating-linear-gradient(135deg, #f1f1f2 0 8px, #e4e4e6 8px 16px); outline: 1px dashed #d92d0a; outline-offset: -1px; }
+
+/* The new frame. */
+.em-dock { bottom: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 16px); }
+.em-label[aria-pressed='true'] { color: var(--color-ink); font-weight: 600; }
+[data-pane] .em-sheet { transition: box-shadow 160ms var(--ease-out); } [data-pane][data-own] .em-sheet { box-shadow: 0 0 0 1.5px var(--color-accent), 0 18px 50px -20px rgb(0 0 0 / .45); }
+[data-pane]:not([data-own]) .em-node[data-on] > .em-ring { opacity: .5; }
+/* Commands from the keyboard show their result at once. */
+html[data-keys] .em-app, html[data-keys] .em-app *, html[data-keys] .em-app *::before, html[data-keys] .em-app *::after { transition-duration: 0s !important; animation-duration: 0s !important; transition-delay: 0s !important; }
+/* Messages stand above the bar at the bottom. */
+body:has(.em-dock) .toasts { bottom: 64px; } @media (max-width: 767px) { body:has(.em-dock) .toasts { bottom: 120px; } }

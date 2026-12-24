@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* A new frame for the editor, off until a person turns it on under More actions, or with `?editor=new` in the address. Desktop and phone stand side by side and both can be edited. A bar at the bottom holds undo, screen size, dark mode, the hand and zoom. The right panel starts with five settings or fewer, says what Gmail, Apple Mail and Outlook do with a layer, and keeps every other setting under Advanced. Layouts show a small picture, and the last blocks used stand on top. "Back to the classic editor" is in the same menu. Emails and their HTML are the same in both.
+
 * The preview opens as an inbox: sender, address, subject, preheader and date around the finished email, on a desktop and on a phone. What is missing is marked. Images can be switched off, and the email can be read as three sample readers.
 * New layouts: mosaic, zigzag, cards 2 by 2, full bleed, inset card, timeline, one quarter and three quarters, icon row, header with menu. New blocks: checklist, callout, signature, star rating and QR code. The QR code is drawn on our own server.
 * The statistics block starts with placeholders. Blocks show their pictures in the true proportions.

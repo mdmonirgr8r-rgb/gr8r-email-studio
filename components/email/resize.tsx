@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ed, edit, set } from '@/lib/client/email';
+import { ed, edit, pageAt, set } from '@/lib/client/email';
 import { createStore } from '@/lib/client/store';
 import { patch } from '@/lib/email/ops';
 import type { Block, Section } from '@/lib/email/schema';
@@ -63,6 +63,6 @@ export function ColumnPull({ s, i }: { s: Section; i: number }) {
 /** Drawn over the canvas, outside its zoom, so the lines stay thin. While a block moves they mark the column it will land in. */
 export function Guides() {
   const g = guide.use((s) => s), drop = ed.use((s) => (s.drag ? s.drop : null)); if (!g.label && !drop) return null;
-  const v = view(), p = page(), mid = p.left + p.width / 2, lines = drop ? [drop.x, drop.x + drop.w, ...(Math.abs(drop.x + drop.w / 2 - mid) < 1 ? [mid] : [])] : g.lines;
+  const v = view(), p = drop ? (pageAt(drop.x + drop.w / 2)?.getBoundingClientRect() ?? page()) : page(), mid = p.left + p.width / 2, lines = drop ? [drop.x, drop.x + drop.w, ...(Math.abs(drop.x + drop.w / 2 - mid) < 1 ? [mid] : [])] : g.lines;
   return <div aria-hidden className="em-guides" style={{ left: v.left, top: v.top, width: v.width, height: v.height }}>{lines.map((x, i) => <i key={i} style={{ left: x - v.left }} />)}{g.label && !drop && <b style={{ left: Math.min(g.x - v.left + 14, v.width - 110), top: g.y - v.top + 16 }}>{g.label}</b>}</div>;
 }
