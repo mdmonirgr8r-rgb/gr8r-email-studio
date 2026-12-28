@@ -3,12 +3,16 @@ import { api, app, ApiError } from './app';
 import { createStore } from './store';
 import { activeBrand } from './email-data';
 import { OLLAMA, runLocal } from './ollama';
-import type { EmailDoc } from '@/lib/email/schema';
+import type { EmailDoc, Section } from '@/lib/email/schema';
+import { commit, ed } from './email';
+import type { DraftEvent } from '@/lib/server/ai/draft';
 import type { AiEvent } from '@/lib/server/ai/agent';
 export interface Step { id: string; label: string; server?: string; state: 'run' | 'ok' | 'error' | 'refused'; note?: string }
 export interface Proposal { doc: EmailDoc; base: EmailDoc; notes: string[]; state: 'open' | 'applied' | 'undone' | 'rejected' }
-export interface Line { id: number; role: 'user' | 'assistant'; text: string; steps?: Step[]; live?: boolean; error?: string; code?: string; ask?: Extract<AiEvent, { type: 'ask' }> | null; options?: Proposal[]; pick?: number; model?: string; images?: string[]; requests?: number; local?: boolean }
-export const chat = createStore({ design: '', lines: [] as Line[], busy: false });
+/** A new email that is written section by section. `node` is the section on the canvas once it is there. */
+export interface Draft { parts: { id: string; name: string; state: 'wait' | 'ok' | 'error'; node?: string; note?: string }[]; prompt: string; material: string; /** Seconds until the first section was on the canvas, and until all were. */ first?: number; all?: number; wait?: number; checks: { name: string; text: string }[]; stopped?: boolean }
+export interface Line { id: number; role: 'user' | 'assistant'; text: string; steps?: Step[]; live?: boolean; error?: string; code?: string; ask?: Extract<AiEvent, { type: 'ask' }> | null; options?: Proposal[]; pick?: number; model?: string; images?: string[]; requests?: number; local?: boolean; draft?: Draft }
+export const chat = createStore({ design: '', lines: [] as Line[], busy: false, /** The section that is written again right now. */ again: '' });
 export const prefs = createStore({ connection: '', models: {} as Record<string, string>, auto: false }, { key: 'gr8r.email.ai', keys: ['connection', 'models', 'auto'] });
 let n = 0, stop: AbortController | null = null; export const nextId = () => ++n; export const cancel = () => stop?.abort();
 export const line = (id: number, f: (l: Line) => Partial<Line>) => chat.set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, ...f(l) } : l)) }));
@@ -18,10 +22,11 @@ export async function openChat(design: string, local: boolean) { if (chat.get().
 export async function clearChat(local: boolean) { const { design } = chat.get(); chat.set({ lines: [] }); if (!local) await api('email/ai/chat', 'DELETE', { design }); }
 interface Ask { doc: EmailDoc; prompt: string; connection: string; model: string; sel: string[]; images: string[]; brand: boolean }
 /** Reads the answer line by line. Returns the finished document, or null when nothing changed. */
-async function stream(a: Ask & { history: { role: string; text: string }[] }, signal: AbortSignal, on: (e: AiEvent) => void) {
-  let r: Response; try { r = await fetch('/api/email/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal }); } catch (e) { if (signal.aborted) throw e; throw new ApiError(0, 'You appear to be offline. Nothing was changed.', 'offline'); }
+const stream = (a: Ask & { history: { role: string; text: string }[] }, signal: AbortSignal, on: (e: AiEvent) => void) => read<AiEvent>('/api/email/ai', a, signal, on);
+async function read<E extends { type: string }>(url: string, a: object, signal: AbortSignal, on: (e: E) => void) {
+  let r: Response; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal }); } catch (e) { if (signal.aborted) throw e; throw new ApiError(0, 'You appear to be offline. Nothing was changed.', 'offline'); }
   if (!r.ok) { const d = await r.json().catch(() => ({})); throw new ApiError(r.status, d.error ?? 'The request failed.', d.code ?? 'error'); } const rd = r.body!.getReader(), dec = new TextDecoder(); let b = '', done = false;
-  for (;;) { const x = await rd.read(); b += x.done ? '\n' : dec.decode(x.value, { stream: true }); let i; while ((i = b.indexOf('\n')) >= 0) { const l = b.slice(0, i).trim(); b = b.slice(i + 1); if (!l) continue; const e = JSON.parse(l) as AiEvent | { type: 'ping' }; if (e.type === 'ping') continue; if (e.type === 'error') throw new ApiError(502, e.message, e.code); if (e.type === 'done') done = true; on(e); } if (x.done) break; } if (!done) throw new ApiError(0, 'The connection was cut before the answer was complete. Nothing was changed.', 'cut');
+  for (;;) { const x = await rd.read(); b += x.done ? '\n' : dec.decode(x.value, { stream: true }); let i; while ((i = b.indexOf('\n')) >= 0) { const l = b.slice(0, i).trim(); b = b.slice(i + 1); if (!l) continue; const e = JSON.parse(l) as E | { type: 'ping' }; if (e.type === 'ping') continue; if (e.type === 'error') { const x = e as unknown as { message: string; code: string }; throw new ApiError(502, x.message, x.code); } if (e.type === 'done') done = true; on(e as E); } if (x.done) break; } if (!done) throw new ApiError(0, 'The connection was cut before the answer was complete. Nothing was changed.', 'cut');
 }
 /** One question. With more than one version, the same question goes out several times and every answer becomes an option to compare. */
 export async function send(a: Ask, o: { versions: number; local: boolean; shown?: string }): Promise<Line | null> {
@@ -32,3 +37,22 @@ export async function send(a: Ask, o: { versions: number; local: boolean; shown?
   catch (e) { line(it.id, (l) => ({ live: false, ask: null, steps: l.steps?.filter((s) => s.state !== 'run'), error: signal.aborted ? 'Stopped. Your email is unchanged.' : (e as Error).message, code: e instanceof ApiError ? e.code : '' })); return null; } finally { chat.set({ busy: false }); stop = null; }
 }
 export async function answer(id: number, ask: string, ok: boolean) { line(id, () => ({ ask: null })); await api('email/ai/approve', 'POST', { id: ask, ok }); }
+
+type Drafting = { prompt: string; material: string; connection: string; model: string; brand: boolean };
+const part = (id: number, pid: string, p: Partial<Draft['parts'][number]>) => line(id, (l) => ({ draft: { ...l.draft!, parts: l.draft!.parts.map((x) => (x.id === pid ? { ...x, ...p } : x)) } }));
+/** Puts a section where the plan wants it. The person may have moved or deleted others in the meantime. */
+function place(id: number, pid: string, s: Section) { const doc = ed.get().doc, l = chat.get().lines.find((x) => x.id === id)?.draft?.parts ?? [], i = l.findIndex((x) => x.id === pid); if (!doc) return; const at = (n?: string) => (n ? doc.sections.findIndex((x) => x.id === n) : -1); let to = -1; for (let k = i - 1; k >= 0 && to < 0; k--) { const a = at(l[k].node); if (a >= 0) to = a + 1; } for (let k = i + 1; k < l.length && to < 0; k++) to = at(l[k].node); if (to < 0) { const f = doc.sections.findIndex((x) => x.name === 'Footer'); to = f < 0 ? doc.sections.length : f; } commit({ ...doc, sections: [...doc.sections.slice(0, to), s, ...doc.sections.slice(to)] }, { key: `draft${id}`, fresh: [s.id] }); part(id, pid, { state: 'ok', node: s.id, note: undefined }); }
+/** Writes a new email on the empty canvas. Every section is there as soon as it is ready, and Stop keeps the finished ones. */
+export async function draft(a: Drafting, o: { local: boolean }): Promise<void> {
+  if (chat.get().busy) return; stop = new AbortController(); const signal = stop.signal, t0 = performance.now(), sec = () => Math.round((performance.now() - t0) / 100) / 10, it: Line = { id: nextId(), role: 'assistant', text: '', live: true, model: a.model, draft: { parts: [], prompt: a.prompt, material: a.material, checks: [] } }, design = chat.get().design, d = (p: Partial<Draft>) => line(it.id, (l) => ({ draft: { ...l.draft!, ...p } }));
+  chat.set((s) => ({ busy: true, lines: [...s.lines, { id: nextId(), role: 'user', text: a.prompt }, it] })); let requests = 0, error = '', code = '';
+  try { await read<DraftEvent>('/api/email/ai/draft', { ...a, doc: ed.get().doc }, signal, (e) => { if (e.type === 'plan') { commit(e.doc, { key: `draft${it.id}`, sel: [], fresh: e.doc.sections.map((s) => s.id) }); d({ parts: e.parts.map((p) => ({ ...p, state: 'wait' as const })) }); } else if (e.type === 'part') { place(it.id, e.id, e.section); d({ wait: 0, ...(chat.get().lines.find((l) => l.id === it.id)!.draft!.first ? {} : { first: sec() }) }); } else if (e.type === 'part-error') part(it.id, e.id, { state: 'error', note: e.message }); else if (e.type === 'wait') d({ wait: e.seconds }); else if (e.type === 'done') { requests = e.requests; d({ checks: e.checks, all: sec(), wait: 0 }); } }); }
+  catch (e) { if (signal.aborted) d({ stopped: true }); else { error = (e as Error).message; code = e instanceof ApiError ? e.code : ''; } }
+  const parts = chat.get().lines.find((l) => l.id === it.id)?.draft?.parts ?? [], n = parts.filter((p) => p.state === 'ok').length, text = n ? `${signal.aborted ? 'Stopped. ' : ''}${n} of ${parts.length} sections ${n === 1 ? 'is' : 'are'} on the canvas.` : signal.aborted ? 'Stopped before the first section.' : ''; line(it.id, () => ({ live: false, text, requests, ...(error ? { error, code } : {}) })); chat.set({ busy: false }); stop = null;
+  if (n && !o.local) { const id = /^[0-9a-f-]{36}$/.test(design) ? design : chat.get().design; if (/^[0-9a-f-]{36}$/.test(id)) api('email/ai/chat', 'POST', { design: id, messages: [{ role: 'user', text: a.prompt }, { role: 'assistant', text, meta: { model: a.model, notes: parts.filter((p) => p.state === 'ok').map((p) => `Wrote ${p.name}`) } }] }).catch(() => { /* history is a convenience */ }); }
+}
+/** Writes one section again, or one that is still missing. The rest of the email is not touched. */
+export async function again(a: Drafting, o: { node?: string; name: string; line?: number; part?: string }): Promise<void> {
+  const doc = ed.get().doc; if (chat.get().busy || !doc) return; stop = new AbortController(); const signal = stop.signal; chat.set({ busy: true, again: o.node ?? o.part ?? '' });
+  try { await read<DraftEvent>('/api/email/ai/draft', { ...a, doc, only: { id: o.node ?? 'new', name: o.name, about: o.node ? '' : o.name } }, signal, (e) => { if (e.type !== 'part') return; const now = ed.get().doc!; if (o.node && now.sections.some((s) => s.id === o.node)) commit({ ...now, sections: now.sections.map((s) => (s.id === o.node ? e.section : s)) }, { fresh: [e.section.id] }); else if (o.line && o.part) place(o.line, o.part, e.section); }); } catch (e) { if (!signal.aborted) throw e; } finally { chat.set({ busy: false, again: '' }); stop = null; }
+}

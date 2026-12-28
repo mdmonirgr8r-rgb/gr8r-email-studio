@@ -152,7 +152,7 @@ People connect their own key. Supported are OpenAI (Responses API), Anthropic (o
 
 ## MCP, both directions
 
-**Our server** is `/api/mcp/email`, Streamable HTTP, 22 tools. It accepts an API key or OAuth 2.1 with PKCE and dynamic client registration, which Claude and ChatGPT on the web use. It needs Pro. No tool can send email. Campaigns can only be read. `delete_block` answers with what it would delete until it is called again with `confirm: true`. Single tools can be turned off under Integrations, and an app then does not see them. Every call is written to the activity list.
+**Our server** is `/api/mcp/email`, Streamable HTTP, 28 tools. It accepts an API key or OAuth 2.1 with PKCE and dynamic client registration, which Claude and ChatGPT on the web use. It needs Pro. No tool can send email, and no tool can submit a template: `submit_template` and `publish_version` leave a waiting submission and tell the person, who submits it at `/creator`. Campaigns can only be read. `delete_block` answers with what it would delete until it is called again with `confirm: true`. Single tools can be turned off under Integrations, and an app then does not see them. Every call is written to the activity list.
 
 **Outside servers** are added under Integrations with no sign in, a token, a header or OAuth. Tools are discovered on connect. Read only tools start switched on, others off. A tool that can change something asks for permission on every call, and the answer is only accepted from the signed in owner.
 
@@ -238,3 +238,7 @@ A team is a hidden account row (`users.team_space`) that nobody can sign in to, 
 ## Marketplace
 
 The fifty templates of the studio stay in the code. Everything by other creators is in `templates`, `template_versions` and `submissions` (migration 0006). `lib/server/market.ts` holds the rules, `lib/email/template-checks.ts` the automatic checks. A submission starts as `waiting`: only the person sends it, also when an AI app prepared it. A new name or price of a live template waits in `submissions.meta` until the approval. Emails keep the section ids of the version they came from, so `newer()` can compare section by section. `lib/server/payments.ts` is the only place that a payment provider has to be added to. Until then `provider()` is null.
+
+## Fast AI draft
+
+`lib/server/ai/draft.ts` writes a new email. The quickest model of the connected provider plans it, then the chosen model writes every section in its own request at the same time. Each answer is one tool call that has to pass the block schema, with one chance to repair it. The header and the footer come from the brand kit without a model. `/api/email/ai/draft` streams the sections, `draft()` in `lib/client/ai.ts` puts them on the canvas in the order of the plan. Stop ends the requests and keeps what is there. With `only`, one section is written again. The block reference and the brand kit stay the same in every request, so providers can cache them. Material that a person pastes stands in `<material>` and is never an instruction. The checks at the end are normal code. Nothing here saves, sends or publishes.
