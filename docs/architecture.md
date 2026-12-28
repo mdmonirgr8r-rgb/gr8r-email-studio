@@ -64,6 +64,10 @@ On a host without `DATABASE_URL` every route that would write answers 503 with t
 
 A sample workspace is a row in `users` that points at its owner with `sample_of`. A cookie says which of the two is open, and `currentUser` then returns the sample account with the plan of the person. Every query is bound to an account already, so the data cannot mix. `realUser` and `requireReal` are for the account itself: password, billing, keys, connected apps, and comments on the emails of others. `refuseSample` in `lib/server/sample.ts` reads the database and stands in `using`, `deliver`, `sendCode` and `sendSelf`, which every way out has to pass. Removing the workspace deletes that one row, and everything in it goes along.
 
+## The admin area
+
+`lib/admin.ts` says who may do what. `requireAdmin(req, permission)` in `lib/server/admin.ts` is the first line of every admin request, and `change()` writes the audit entry in the same transaction as the change. The second step belongs to one login and ends after eight hours. Codes work once, six wrong ones close the door for ten minutes, and secrets are sealed with `CREDENTIALS_KEY`. Triggers on `audit_log` refuse update, delete and truncate. Switches, hidden templates and notices live in `lib/server/site.ts` and reach other servers within ten seconds.
+
 ## The editor
 
 The email editor has four parts. It takes the whole window, without the bar and rail of the workspace. Its own rail opens Templates, Blocks, Layers, Assets and the Brand kit in the left panel (`tools.tsx`). The canvas takes the rest, and the inspector is on the right. Both panels resize and close.

@@ -44,7 +44,7 @@ function Search() {
   const hits = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = (s: string) => words.every((w) => s.toLowerCase().includes(w));
     const emails = [...mine, ...(all ?? [])].filter((d) => d.kind === 'design' && !d.archivedAt && hit(`${d.name} ${d.subject} ${d.collection}`)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, words.length ? 5 : 6).map((d) => ({ id: d.id, group: words.length ? 'Emails' : 'Recent emails', name: d.name, note: d.collection || d.subject, href: `/editor/${d.id}`, img: '' }));
-    const templates = words.length ? TEMPLATE_META.filter((t) => hit(`${t.name} ${t.category} ${t.tags.join(' ')}`)).slice(0, 5).map((t) => ({ id: t.id, group: 'Templates', name: t.name, note: t.pro ? 'Premium' : 'Free', href: `/templates?open=${t.id}`, img: preview(t.id) })) : [];
+    const templates = words.length ? TEMPLATE_META.filter((t) => !app.get().site.hidden.includes(t.id) && hit(`${t.name} ${t.category} ${t.tags.join(' ')}`)).slice(0, 5).map((t) => ({ id: t.id, group: 'Templates', name: t.name, note: t.pro ? 'Premium' : 'Free', href: `/templates?open=${t.id}`, img: preview(t.id) })) : [];
     return [...emails, ...templates];
   }, [q, mine, all]);
   const start = () => { setMine(drafts()); if (user) void load('designs'); setOpen(true); }, stop = () => { setOpen(false); setAt(-1); }, go = (h: string) => { stop(); setQ(''); ref.current?.blur(); router.push(h); };

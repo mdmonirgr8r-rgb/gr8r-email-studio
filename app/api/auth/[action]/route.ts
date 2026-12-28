@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { body, HttpError, ip, json, limit, route } from '@/lib/server/http';
 import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireReal, realUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
+import { site } from '@/lib/server/site';
 import { NO_STORAGE, q, storageMode } from '@/lib/server/db';
 import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/testing';
 type C = { params: Promise<{ action: string }> };
@@ -11,7 +12,7 @@ export const POST = route<C>(async (req, { params }) => {
     case 'register': {
       limit(`reg:${ip(req)}`, 10, 3600e3);
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
-      const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
+      if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
       if (!u) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
       await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
@@ -25,6 +26,7 @@ export const POST = route<C>(async (req, { params }) => {
       // Hash either way so response time does not reveal which emails exist.
       const ok = u ? await checkPassword(b.password, u.pass) : (await hashPassword(b.password), false);
       if (!ok) throw new HttpError(401, 'Email or password is incorrect.', 'credentials');
+      if (u.suspended_at) throw new HttpError(403, 'This account is suspended. Write to support to find out why.', 'suspended');
       if (blocked(u)) throw new HttpError(403, 'This password was made for testing. Change it in the test environment before you use the account here.', 'temporary');
       await startSession(u.id, !!demo && b.email === demo.email && !!u.temp_pass); return json({ user: publicUser(entitle(u)) });
     }

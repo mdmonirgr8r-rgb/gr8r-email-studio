@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* An admin area at `/admin`, with four roles: super admin, reviewer, finance and support. It asks for a code from an authenticator app, and the server checks the role on every request. Pages: Overview, People, Templates, System, Admins and an audit log that not even the database lets anyone change. For everyone else the address does not exist. Migration `0004_admin` adds two columns and five tables.
+
 * "Load demo data" opens a sample workspace beside the real one: eight emails, 250 contacts at example.com, three campaigns, a report and a page of creator earnings. Every page says that it is sample data. The server refuses to send, connect, upload or share from it. One click removes all of it. Migration `0003_sample` adds a column and a table, and changes nothing that exists.
 
 * A new account starts with two questions: what will you send, and your website. The site gives name, logo, colors and fonts, and three free templates show in that look. Both can be skipped, and Getting started on Home leads back to them.

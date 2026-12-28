@@ -8,15 +8,15 @@ import { pull } from './demo-store';
 import { LIMITS, type Plan } from '../plans';
 import { demoAccount, demoToken, demoTokenEnd, guestOf, guestToken, GUESTS, hasTestPro, testStage } from './testing';
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
-const COOKIE = 'gr8r_email_session', DAYS = 30;
+export const COOKIE = 'gr8r_email_session', DAYS = 30;
 export const WORKSPACE = 'gr8r_email_workspace';
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean }
+export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean; suspended_at?: string | null; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean }
 /** Every query that loads a person uses these columns and then entitle(), so the plan is decided in one place. */
-export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass'].map((c) => `${a}.${c}`).join()}, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
+export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass', 'suspended_at'].map((c) => `${a}.${c}`).join()}, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
 export const entitle = (u: User): User => (u.plan !== 'pro' && hasTestPro(u) ? { ...u, plan: 'pro', testing: true } : u);
-/** A password that was made for testing opens nothing outside of testing. */
-export const blocked = (u: User) => !!u.temp_pass && !testStage();
+/** A password that was made for testing opens nothing outside of testing, and a suspended account opens nothing at all. */
+export const blocked = (u: User) => !!u.suspended_at || (!!u.temp_pass && !testStage());
 export async function hashPassword(p: string) { const s = randomBytes(16); return `${s.toString('hex')}:${(await scrypt(p, s, 64)).toString('hex')}`; }
 export async function checkPassword(p: string, stored: string) { const [s, h] = stored.split(':'); return timingSafeEqual(await scrypt(p, Buffer.from(s, 'hex'), 64), Buffer.from(h, 'hex')); }
 export async function startSession(userId: string, demo = false) {

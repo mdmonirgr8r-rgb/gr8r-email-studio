@@ -6,6 +6,7 @@ import { EMAIL_LIMITS } from '@/lib/plans';
 import { needPro, type User } from './auth';
 import { q, tx, type Db } from './db';
 import { HttpError } from './http';
+import { site } from './site';
 export const COLS = `id, name, kind, collection, template_id as "templateId", share_token as "shareToken", archived_at as "archivedAt", rev, created_at as "createdAt", updated_at as "updatedAt", doc->>'subject' as subject`;
 export interface DesignRow { id: string; name: string; kind: string; collection: string; templateId: string | null; shareToken: string | null; archivedAt: string | null; rev: number; doc: EmailDoc; createdAt: string; updatedAt: string; subject: string }
 export const nameSchema = z.string().trim().min(1, 'Give it a name').max(120);
@@ -13,7 +14,7 @@ export const nameSchema = z.string().trim().min(1, 'Give it a name').max(120);
 export const docSchema = z.unknown().transform((v, c) => { if (JSON.stringify(v)?.length > 900_000) { c.addIssue({ code: 'custom', message: 'The email is too large to save' }); return z.NEVER; } const r = emailDoc.safeParse(v); if (!r.success) { r.error.issues.slice(0, 3).forEach((i) => c.addIssue({ code: 'custom', message: `${i.path.join('.')}: ${i.message}` })); return z.NEVER; } return cleanDoc(r.data); });
 export async function ownDesign(u: { id: string }, id: string): Promise<DesignRow> { if (!/^[\da-f-]{36}$/i.test(id)) throw new HttpError(404, 'That email does not exist.', 'missing'); const [d] = await q<DesignRow>(`select ${COLS}, doc from email_designs where id = $1 and user_id = $2 and deleted_at is null`, [id, u.id]); if (!d) throw new HttpError(404, 'That email does not exist, or it belongs to another account.', 'missing'); return d; }
 /** The only way to a template's contents. Premium ones need Pro, and nothing about them ships to the browser before that. */
-export async function templateDoc(id: string, plan: User['plan'] | null) { const m = TEMPLATE_META.find((t) => t.id === id); if (!m) throw new HttpError(404, 'There is no template with that name.', 'missing'); if (m.pro && !EMAIL_LIMITS[plan ?? 'free'].premium) throw needPro(`The ${m.name} template`); const { templateById } = await import('@/lib/email/templates'); return { meta: m, doc: templateById(id) }; }
+export async function templateDoc(id: string, plan: User['plan'] | null) { const m = TEMPLATE_META.find((t) => t.id === id); if (!m) throw new HttpError(404, 'There is no template with that name.', 'missing'); if ((await site()).hidden.includes(id)) throw new HttpError(404, 'This template is not offered at the moment.', 'missing'); if (m.pro && !EMAIL_LIMITS[plan ?? 'free'].premium) throw needPro(`The ${m.name} template`); const { templateById } = await import('@/lib/email/templates'); return { meta: m, doc: templateById(id) }; }
 export async function createDesign(u: User, o: { name?: string; doc?: EmailDoc; template?: string; from?: string; collection?: string; kind?: 'design' | 'template' }) {
   const [{ n }] = await q<{ n: number }>('select count(*)::int as n from email_designs where user_id = $1', [u.id]); if (n >= 1000) throw new HttpError(409, 'You have 1,000 designs. Delete some first.', 'limit');
   let doc = o.doc, name = o.name; if (o.template) { const t = await templateDoc(o.template, u.plan); doc = t.doc; name ??= t.meta.name; } doc ??= blankDoc();

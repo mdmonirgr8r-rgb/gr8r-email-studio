@@ -15,7 +15,7 @@ import { notes } from './comments';
 import { Issues } from './dialogs';
 import { isWide, openTool } from './tools';
 /* The new frame of the editor. It is off until a person turns it on, and it changes nothing about the email: the same document, canvas and commands stand in another arrangement. */
-export const useNewFrame = () => ui.use((s) => s.shell) === 'new';
+export const useNewFrame = () => { const own = ui.use((s) => s.shell), all = app.use((s) => s.site.flags.editor); return own === 'new' || (own === 'auto' && all); };
 /** From here on there is room for two canvases. */
 export const useRoom = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width:1200px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width:1200px)').matches, () => false);
 export const both = (next: boolean, room: boolean, dual: boolean, view: string) => next && room && dual && view !== 't';

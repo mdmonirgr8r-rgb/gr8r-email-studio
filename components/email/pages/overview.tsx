@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { app, local as prefs, toast, sampleWorkspace } from '@/lib/client/app';
+import { app, local as prefs, toast, sampleWorkspace, useOffered } from '@/lib/client/app';
 import { library } from '@/lib/client/email-library';
 import { data, load } from '@/lib/client/email-data';
 import { local } from '@/lib/client/ollama';
@@ -46,7 +46,7 @@ const First = () => <div className="flex flex-wrap items-center gap-x-8 gap-y-5 
 /** A small window into the marketplace. */
 function Discover({ used: mine }: { used: string[] }) {
   const saved = library.use((s) => s.favorites), used = library.use((s) => s.used), [tab, setTab] = useState('Featured'), [open, setOpen] = useState<{ t: TemplateMeta; info: boolean } | null>(null);
-  const rows: Record<string, TemplateMeta[]> = { Featured: FEATURED.map(byId), 'Recently used': [...new Set([...used, ...mine])].map(byId).filter(Boolean), Favorites: saved.map(byId).filter(Boolean), Free: TEMPLATE_META.filter((t) => !t.pro), Premium: TEMPLATE_META.filter((t) => t.pro) }, list = rows[tab].slice(0, 6);
+  const offered = useOffered(), rows: Record<string, TemplateMeta[]> = { Featured: FEATURED.map(byId), 'Recently used': [...new Set([...used, ...mine])].map(byId).filter(Boolean), Favorites: saved.map(byId).filter(Boolean), Free: TEMPLATE_META.filter((t) => !t.pro), Premium: TEMPLATE_META.filter((t) => t.pro) }, list = rows[tab].filter(offered).slice(0, 6);
   return <section className="mt-9"><Head title="Templates"><div role="group" aria-label="Template lists" className="flex flex-wrap gap-0.5">{Object.keys(rows).map((k) => <button key={k} aria-pressed={tab === k} className={`h-7 rounded-md px-2.5 text-[13px] ${tab === k ? 'bg-subtle font-medium' : 'text-muted hover:text-ink'}`} onClick={() => setTab(k)}>{k}</button>)}</div><More href="/templates">Marketplace</More></Head>
     {list.length ? <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">{list.map((t) => <li key={t.id}><TemplateCard t={t} small onOpen={() => setOpen({ t, info: false })} onDetails={() => setOpen({ t, info: true })} /></li>)}</ul> : <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-muted">{tab === 'Favorites' ? 'Use the heart on a template. It waits here.' : 'The templates you start from show up here.'}</p>}
     <TemplateSheet t={open?.t ?? null} info={open?.info} onClose={() => setOpen(null)} /></section>;
