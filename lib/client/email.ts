@@ -12,6 +12,8 @@ import type { Place } from '@/lib/email/ops';
 import { readable } from '@/lib/email/presets';
 import { copyLook, itemOf, pasteLook, patchAll, unlinkColors, type Copied } from '@/lib/email/styles';
 import { held } from './hold';
+import { edits } from '@/lib/teams';
+import { changedSections, merge } from '@/lib/email/merge';
 export interface DesignMeta { id: string; name: string; kind: 'design' | 'template'; collection: string; templateId: string | null; shareToken: string | null; subject: string; updatedAt: string; createdAt: string; local?: boolean; /** Not saved anywhere yet. */ fresh?: boolean; deletedAt?: string; archivedAt?: string | null }
 export interface Design extends DesignMeta { doc: EmailDoc; rev: number }
 export type Drop = { place: Place; x: number; y: number; w: number; box?: boolean } | null;
@@ -35,17 +37,23 @@ export const ed = createStore({
   design: null as Design | null, doc: null as EmailDoc | null, sel: [] as string[], fresh: [] as string[], past: [] as Shot[], future: [] as Shot[], status: 'saved' as 'saved' | 'dirty' | 'saving' | 'error' | 'local' | 'new', error: null as SaveError | null, found: null as Work | null,
   view: 'd' as 'd' | 't' | 'm', mobile: false, dark: false, hand: false, zoom: 1, left: 'blocks' as 'templates' | 'blocks' | 'layers' | 'assets' | 'brand', right: 'design' as 'design' | 'ai' | 'comments', hover: '', picker: null as Picker | null, small: 'canvas' as 'canvas' | 'left' | 'right', drag: null as Payload | null, drop: null as Drop, menu: null as { x: number; y: number; id: string } | null, /** The layer whose name is being typed in Layers. */ naming: '', /** A request for the assistant from a button next to a field. */ ask: '', /** Between 1024 and 1200 px only one panel fits beside the canvas. This is the one that shows. */ slim: 'left' as 'left' | 'right', /** A style is waiting to be pasted. */ copied: false, /** Effects are being drawn as pictures for the email. */ drawing: false,
 });
+export interface Here { id: string; name: string; node: string }
+/** Who else in the team has this email open, and in which section they are. */
+export const live = createStore({ people: [] as Here[] });
+export const readOnly = () => { const t = app.get().user?.team; return !!t && !edits(t.role); };
+/** Why this change cannot be made: the role only reads, or somebody else is in that section. */
+function barred(was: EmailDoc, now: EmailDoc): string { const t = app.get().user?.team; if (!t || ed.get().design?.local) return ''; if (!edits(t.role)) return 'You can read and comment here. Ask an admin of the team if you should edit.'; const l = live.get().people.filter((p) => p.node); if (!l.length) return ''; const c = changedSections(was, now), h = l.find((p) => c.includes(p.node)); return h ? `${h.name} is working on this section.` : ''; }
 let key = '', at = 0;
 /** One change. Edits with the same key inside 900 ms become one undo step, so undo walks back by thought and not by letter. */
 export function commit(doc: EmailDoc, o: { key?: string; sel?: string[]; fresh?: string[] } = {}) {
-  const s = ed.get(); if (!s.doc || doc === s.doc) return; const now = Date.now(), same = !!o.key && o.key === key && (now - at < 900 || held.on); key = o.key ?? ''; at = now;
+  const s = ed.get(); if (!s.doc || doc === s.doc) return; const no = barred(s.doc, doc); if (no) { toast(no, 'plain'); return; } const now = Date.now(), same = !!o.key && o.key === key && (now - at < 900 || held.on); key = o.key ?? ''; at = now;
   ed.set({ doc, sel: o.sel ?? s.sel, fresh: o.fresh ?? [], past: same ? s.past : [...s.past.slice(-99), { doc: s.doc, sel: s.sel }], future: [], status: 'dirty' }); later();
 }
 export const edit = (f: (d: EmailDoc) => EmailDoc, o?: Parameters<typeof commit>[1]) => { const d = ed.get().doc; if (!d) return; try { commit(f(d), o); } catch (e) { fail(e); } };
 /** Ends the current typing step, so formatting is undone on its own. */
 export const endStep = () => { key = ''; };
-export function undo() { const s = ed.get(), p = s.past.at(-1); if (!p || !s.doc) return; key = ''; ed.set({ doc: p.doc, sel: p.sel.filter((i) => ops.find(p.doc, i)), fresh: [], past: s.past.slice(0, -1), future: [{ doc: s.doc, sel: s.sel }, ...s.future], status: 'dirty' }); later(); }
-export function redo() { const s = ed.get(), n = s.future[0]; if (!n || !s.doc) return; key = ''; ed.set({ doc: n.doc, sel: n.sel, fresh: [], past: [...s.past, { doc: s.doc, sel: s.sel }], future: s.future.slice(1), status: 'dirty' }); later(); }
+export function undo() { const s = ed.get(), p = s.past.at(-1); if (!p || !s.doc) return; const no = barred(s.doc, p.doc); if (no) { toast(no, 'plain'); return; } key = ''; ed.set({ doc: p.doc, sel: p.sel.filter((i) => ops.find(p.doc, i)), fresh: [], past: s.past.slice(0, -1), future: [{ doc: s.doc, sel: s.sel }, ...s.future], status: 'dirty' }); later(); }
+export function redo() { const s = ed.get(), n = s.future[0]; if (!n || !s.doc) return; const no = barred(s.doc, n.doc); if (no) { toast(no, 'plain'); return; } key = ''; ed.set({ doc: n.doc, sel: n.sel, fresh: [], past: [...s.past, { doc: s.doc, sel: s.sel }], future: s.future.slice(1), status: 'dirty' }); later(); }
 export const select = (id: string | null, add = false) => { if (id && ed.get().slim === 'left' && ed.get().left !== 'layers' && !ed.get().drag) ed.set({ slim: 'right' }); ed.set((s) => { if (!id) return s.sel.length ? { sel: [] } : {}; if (add) return { sel: s.sel.includes(id) ? s.sel.filter((x) => x !== id) : [...s.sel, id] }; return s.sel.length === 1 && s.sel[0] === id ? {} : { sel: [id] }; }); };
 export const set = (id: string, p: Record<string, unknown>, k = Object.keys(p).join()) => edit((d) => { const it = itemOf(d, id); return ops.patch(d, id, it ? unlinkColors(it, p) : p); }, { key: `${id}:${k}` });
 /** One change on every selected item that has the property. It is one undo step. */
@@ -102,7 +110,7 @@ export async function saveNow(label?: string): Promise<boolean> {
       ed.set((x) => ({ design: x.design?.id === before ? { ...x.design, id, fresh: undefined, doc, rev: r.rev, updatedAt: r.updatedAt, ...(d.fresh ? { createdAt: (r as Design).createdAt } : {}) } : x.design, status: x.doc === doc && x.design?.name === d.name ? 'saved' : 'dirty', error: null }));
       if (d.fresh) { history.replaceState(null, '', `/editor/${id}`); if (before !== id) void dropWork(before); dispatchEvent(new CustomEvent('em-created', { detail: { from: before, to: id } })); } if (ed.get().status === 'dirty') later(); else { clearTimeout(keeping); if (!kept) { ed.set({ status: 'error', error: { code: 'full', message: 'This test site has no database, and this browser does not allow a copy.', gone: false, kept: false } }); return false; } } return true;
     } catch (e) {
-      const x = e instanceof ApiError ? e : new ApiError(0, (e as Error).message, 'error'), gone = x.code === 'missing' || x.code === 'conflict'; /* A test server that started again has lost this email. The browser still has all of it, so it is made again. */ if (x.code === 'missing' && app.get().temporary && !again) { again = true; try { await saveAsNew(); return true; } catch { /* the banner explains it */ } finally { again = false; } } ed.set({ status: 'error', error: { code: x.code, message: SAY[x.code] ?? x.message, gone, kept: true } }); await keep(x.code);
+      const x = e instanceof ApiError ? e : new ApiError(0, (e as Error).message, 'error'); /* In a team two people save the same email all the time. Different sections are put together, and only a real clash is shown. */ if (x.code === 'conflict' && app.get().user?.team && (await pullTeam().catch(() => false))) { ed.set({ status: 'dirty', error: null }); timer = setTimeout(() => void saveNow(label), 60); return true; } if (x.code === 'held') { ed.set({ status: 'error', error: { code: 'held', message: x.message, gone: false, kept: true } }); await keep(); timer = setTimeout(() => void saveNow(), 5000); return false; } const gone = x.code === 'missing' || x.code === 'conflict'; /* A test server that started again has lost this email. The browser still has all of it, so it is made again. */ if (x.code === 'missing' && app.get().temporary && !again) { again = true; try { await saveAsNew(); return true; } catch { /* the banner explains it */ } finally { again = false; } } ed.set({ status: 'error', error: { code: x.code, message: SAY[x.code] ?? x.message, gone, kept: true } }); await keep(x.code);
       if (!gone && (x.status === 0 || x.status === 429 || x.status >= 500)) { timer = setTimeout(() => void saveNow(), wait); wait = Math.min(60_000, wait * 2); } return false;
     }
   })(); running = run; try { return await run; } finally { running = null; }
@@ -110,6 +118,12 @@ export async function saveNow(label?: string): Promise<boolean> {
 if (typeof window !== 'undefined') { addEventListener('pagehide', () => { if (keeping) void keep(); }); addEventListener('online', () => { if (ed.get().status === 'error' && !ed.get().error?.gone) void saveNow(); }); }
 /** Puts what is on the canvas into a new email and carries on there. The way out when the old one cannot be saved. */
 export async function saveAsNew(w?: { name: string; doc: EmailDoc; id: string }): Promise<string> { const s = ed.get(), from = w ?? { name: s.design!.name, doc: s.doc!, id: s.design!.id }; const { design } = await api<{ design: Design }>('email/designs', 'POST', { name: w ? from.name : `${from.name}${s.error?.code === 'conflict' ? ' copy' : ''}`.slice(0, 120), doc: from.doc }); if (!design?.id) throw new Error('The server did not confirm the new email.'); await dropWork(from.id); await settle(design, from.doc); if (!w) { ed.set({ design: { ...design, doc: from.doc }, status: ed.get().doc === from.doc ? 'saved' : 'dirty', error: null }); history.replaceState(null, '', `/editor/${design.id}`); if (ed.get().status === 'dirty') later(); } return design.id; }
+/** Takes in what others in the team saved. Undo keeps to one's own steps: each step is put on top of the new state, and a step that no longer fits goes. False when both changed the same thing. */
+export async function pullTeam(): Promise<boolean> {
+  const s = ed.get(), d = s.design; if (!d || d.local || d.fresh || !s.doc) return true; const { design } = await api<{ design: Design }>(`email/designs/${d.id}`), now = ed.get(); if (now.design?.id !== d.id || !now.doc) return true; if (design.rev === now.design.rev) return true;
+  const base = now.design.doc, doc = merge(base, now.doc, design.doc); if (!doc) return false; const over = (l: Shot[]) => l.flatMap((p) => { const x = merge(base, p.doc, design.doc); return x ? [{ doc: x, sel: p.sel }] : []; });
+  key = ''; ed.set({ design: { ...design, name: now.status === 'saved' ? design.name : now.design.name }, doc, past: over(now.past), future: over(now.future), sel: now.sel.filter((i) => ops.find(doc, i)), status: doc === design.doc || now.status === 'saved' ? 'saved' : 'dirty' }); if (ed.get().status === 'dirty') later(); return true;
+}
 /** Drops the local version and shows what the server has. */
 export async function loadServer() { const d = ed.get().design!; const { design } = await api<{ design: Design }>(`email/designs/${d.id}`); await dropWork(d.id); await settle(design, design.doc); openDesign(design); }
 /** Sends the linked copy in this email back to its saved block, and from there into every other linked email. */

@@ -1,0 +1,16 @@
+import type { EmailDoc, Section } from './schema';
+/** Equal by content. The database keeps the keys of an object in its own order, so their order says nothing. */
+function same(a: unknown, b: unknown): boolean { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const A = a as Record<string, unknown>, B = b as Record<string, unknown>; return [...new Set([...Object.keys(A), ...Object.keys(B)])].every((k) => same(A[k], B[k])); }
+/** Puts together what two people changed since the same starting point. Sections are the unit: work on different ones never collides. Null when both changed the same thing in a different way, because then a person has to decide. */
+export function merge(base: EmailDoc, mine: EmailDoc, theirs: EmailDoc): EmailDoc | null {
+  if (same(base, theirs)) return mine; if (same(base, mine)) return theirs; const pick = <T,>(b: T, m: T, t: T): { v: T } | null => (same(m, t) || same(b, t) ? { v: m } : same(b, m) ? { v: t } : null), out: Record<string, unknown> = {};
+  for (const k of new Set([...Object.keys(base), ...Object.keys(mine), ...Object.keys(theirs)]) as Set<keyof EmailDoc>) { if (k === 'sections') continue; const b = base[k], m = mine[k], t = theirs[k]; let r = pick<unknown>(b, m, t); if (!r && [b, m, t].every((x) => x && typeof x === 'object' && !Array.isArray(x))) { const o: Record<string, unknown> = {}, [B, M, T] = [b, m, t] as unknown as Record<string, unknown>[]; r = { v: o }; for (const f of new Set([...Object.keys(B), ...Object.keys(M), ...Object.keys(T)])) { const x = pick(B[f], M[f], T[f]); if (!x) return null; if (x.v !== undefined) o[f] = x.v; } } if (!r) return null; if (r.v !== undefined) out[k] = r.v; }
+  const by = (l: Section[]) => new Map(l.map((s) => [s.id, s])), B = by(base.sections), M = by(mine.sections), T = by(theirs.sections), keep = new Map<string, Section>();
+  for (const id of new Set([...B.keys(), ...M.keys(), ...T.keys()])) { const r = pick(B.get(id), M.get(id), T.get(id)); if (!r) return null; if (r.v) keep.set(id, r.v); }
+  /* The order of the one who moved something wins, and what only the other one has goes behind the section it stood behind there. */
+  const ids = (d: EmailDoc) => d.sections.map((s) => s.id), common = (l: string[], o: Map<string, Section>) => l.filter((i) => B.has(i) && o.has(i)), moved = !same(common(ids(base), M), common(ids(mine), M)), movedT = !same(common(ids(base), T), common(ids(theirs), T)); if (moved && movedT && !same(common(ids(mine), T), common(ids(theirs), M))) return null;
+  const [lead, other] = movedT ? [ids(theirs), ids(mine)] : [ids(mine), ids(theirs)], order = lead.filter((i) => keep.has(i)); other.forEach((i, n) => { if (!keep.has(i) || order.includes(i)) return; let at = -1; for (let p = n - 1; p >= 0 && at < 0; p--) at = order.indexOf(other[p]); order.splice(at + 1, 0, i); });
+  return { ...(out as unknown as EmailDoc), sections: order.map((i) => keep.get(i)!) };
+}
+/** Sections that differ, by id. */
+export const changedSections = (a: EmailDoc, b: EmailDoc): string[] => { const A = new Map(a.sections.map((s) => [s.id, s])), B = new Map(b.sections.map((s) => [s.id, s])); return [...new Set([...A.keys(), ...B.keys()])].filter((i) => !same(A.get(i), B.get(i))); };

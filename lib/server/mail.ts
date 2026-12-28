@@ -12,6 +12,9 @@ const NOT_SET = 'Test sending is not ready yet. Connect your own platform.';
 /** What the owner of the site has to do. Nobody else sees it. */
 const detail = (u: { email: string }) => (canVerify() || !isOwner(u) ? '' : `Only you see this. Missing on this server: ${[!key() && 'MAIL_KEY', !from() && 'MAIL_FROM'].filter(Boolean).join(' and ')}.`);
 const post = async (to: string, m: { subject: string; html: string; text: string; replyTo?: string; fromName?: string }) => { const f = from()!, r = await ADAPTERS[provider()].test!({ key: key() }, { name: 'Gr8r', subject: m.subject, preheader: '', html: m.html, text: m.text, from: { name: m.fromName ?? f.name, email: f.email }, replyTo: m.replyTo ?? '', audience: '' }, [to]); const id = typeof r === 'string' ? '' : r.ids[0]; if (!id) throw new HttpError(502, 'The mail service answered without a message id, so nobody can tell whether it was sent.', 'provider'); return id; };
+/** A short message with one link, for invitations and mentions. */
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), P = 'font:16px/1.5 Helvetica,Arial,sans-serif';
+export const postNote = (to: string, subject: string, text: string, link: string, label: string) => post(to, { subject: subject.replace(/[\r\n]+/g, ' '), text: `${text}\n\n${label}: ${link}`, html: `${text.split('\n\n').map((p) => `<p style="${P}">${esc(p)}</p>`).join('')}<p style="${P}"><a href="${esc(link)}">${esc(label)}</a></p>` });
 const sha = (id: string, c: string) => createHash('sha256').update(`${id}:${c}`).digest('hex');
 export const isVerified = async (id: string) => !!(await q<{ v: string | null }>('select verified_at as v from users where id = $1', [id]))[0]?.v;
 export async function sendCode(u: { id: string; email: string }) {

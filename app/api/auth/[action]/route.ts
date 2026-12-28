@@ -50,6 +50,7 @@ export const POST = route<C>(async (req, { params }) => {
       const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ password: z.string().max(200) })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
       if (!(await checkPassword(b.password, r.pass))) throw new HttpError(403, 'Your password is incorrect.', 'credentials');
       if (u.plan === 'pro' && u.stripe_customer) throw new HttpError(409, 'Cancel your subscription first, then delete the account.', 'subscribed');
+      const [t] = await q<{ name: string }>('select name from teams where owner_id = $1 limit 1', [u.id]); if (t) throw new HttpError(409, `You own the team “${t.name}”. Hand it over or delete it first.`, 'team');
       await endSession(); await q('delete from users where id = $1', [u.id]); return json({ ok: true });
     }
   }

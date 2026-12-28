@@ -228,3 +228,9 @@ npm run setup:testing -- you@example.com
 This writes `.env.local`, which git ignores, and shows the password of a demo account once. The account is made when it first signs in. Without the command, a signed in person can choose Test as Pro on the account page of a local server.
 
 It works on a local development server, and on a server with `GR8R_STAGE=staging`. Use that only on a site that is itself behind a login, because account addresses are not confirmed there. It never works when `VERCEL_ENV` is `production` or a live Stripe key is set. The demo login is signed and lasts 30 days, also when a test server starts again with an empty database. Its emails do not come back, only a hosted database keeps those. The temporary password is refused in production too, until it has been changed in the test environment. Stripe events remain the only thing that changes a real plan.
+
+## Teams
+
+A team is a hidden account row (`users.team_space`) that nobody can sign in to, so every table that belongs to an account belongs to a team in the same way. `currentUser()` returns that id while a team is open, with `real` for the person, and refuses requests that `mayWrite` in `lib/teams.ts` does not allow. New routes are closed for approvers and reviewers until they are named there. Things that belong to the person (favorites, connected apps, their own test address, comments) use `u.real ?? u.id`.
+
+`lib/email/merge.ts` puts two versions of an email together, section by section. The editor uses it when a save meets a newer version, and the side by side choice only appears when both changed the same thing. `email_presence` holds who is in which section, for twenty seconds after the last sign of life, and `saveDesign` refuses changes to a section of somebody else.

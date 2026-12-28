@@ -6,12 +6,14 @@ import { q } from './db';
 import { HttpError } from './http';
 import { pull } from './demo-store';
 import { LIMITS, type Plan } from '../plans';
+import { mayWrite, TEAM_ROLES, type TeamRole } from '../teams';
+import { current } from './request';
 import { demoAccount, demoToken, demoTokenEnd, guestOf, guestToken, GUESTS, hasTestPro, testStage } from './testing';
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, n: number) => Promise<Buffer>;
 export const COOKIE = 'gr8r_email_session', DAYS = 30;
 export const WORKSPACE = 'gr8r_email_workspace';
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean; suspended_at?: string | null; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean }
+export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; testing?: boolean; temp_pass?: boolean; granted?: boolean; suspended_at?: string | null; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean; /** A team is open. `id` is the one of the team then, and `real` the one of the person. */ team?: { id: string; name: string; role: TeamRole }; real?: string }
 /** Every query that loads a person uses these columns and then entitle(), so the plan is decided in one place. */
 export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass', 'suspended_at'].map((c) => `${a}.${c}`).join()}, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
 export const entitle = (u: User): User => (u.plan !== 'pro' && hasTestPro(u) ? { ...u, plan: 'pro', testing: true } : u);
@@ -42,13 +44,19 @@ export async function realUser(): Promise<User | null> {
 }
 /** Whose data is on the screen. In the sample workspace that is the sample account, so real and invented data never meet in a query. */
 export async function currentUser(): Promise<User | null> {
-  const u = await realUser(); if (!u || (await cookies()).get(WORKSPACE)?.value !== 'sample') return u; const [s] = await q<{ id: string }>('select id from users where sample_of = $1', [u.id]); return s ? { ...u, id: s.id, stripe_customer: null, sample: true } : u;
+  const u = await realUser(), w = u && (await cookies()).get(WORKSPACE)?.value; if (!u || !w) return u; const team = /^team:([\da-f-]{36})$/.exec(w)?.[1]; if (team) return inTeam(u, team); if (w !== 'sample') return u; const [s] = await q<{ id: string }>('select id from users where sample_of = $1', [u.id]); return s ? { ...u, id: s.id, stripe_customer: null, sample: true } : u;
+}
+/** The person inside a team: the work of the team, the plan of its owner, the rights of the role. Somebody who was taken out is back in their own workspace. */
+async function inTeam(u: User, id: string): Promise<User> {
+  const [t] = await q<User & { team: string; role: TeamRole }>(`select ${userCols('o')}, t.name as team, m.role from teams t join team_members m on m.team_id = t.id and m.user_id = $2 join users o on o.id = t.owner_id where t.id = $1`, [id, u.id]); if (!t) return u;
+  const req = current.getStore(), url = req && new URL(req.url); if (url && !mayWrite(t.role, req.method, url.pathname.replace(/^\/api\//, ''), url.searchParams.has('forever'))) throw new HttpError(403, `As ${TEAM_ROLES[t.role].toLowerCase()} of ${t.team} you cannot change this.`, 'role');
+  return { ...u, id, real: u.id, plan: blocked(t) ? 'free' : entitle(t).plan, stripe_customer: null, plan_until: null, team: { id, name: t.team, role: t.role } };
 }
 export async function requireReal() { const u = await realUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export async function requireUser() { const u = await currentUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export const limits = (u: { plan: Plan } | null) => LIMITS[u?.plan ?? 'free'];
 export const needPro = (what: string) => new HttpError(402, `${what} is part of Pro.`, 'upgrade');
-export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, sample: !!u.sample, canTest: testStage() === 'local' && u.plan !== 'pro' });
+export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, sample: !!u.sample, team: u.team ?? null, person: u.real ?? u.id, canTest: testStage() === 'local' && u.plan !== 'pro' });
 /** API keys: only a hash is stored. Access ends the moment the owner's plan does. */
 export async function keyUser(req: Request): Promise<User> {
   const k = /^Bearer\s+(lum_[\w-]{20,})$/i.exec(req.headers.get('authorization') ?? '')?.[1];

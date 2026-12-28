@@ -12,7 +12,7 @@ import { blockName, columnName, sectionName } from '@/lib/email/names';
 import { sanitize } from '@/lib/email/sanitize';
 import { paint, type Block, type Color, type Column, type EmailDoc, type Section, type Theme, type Typo } from '@/lib/email/schema';
 import { find } from '@/lib/email/ops';
-import { duplicateSel, ed, locked, nudgeSel, removeSel, select, set, startDrag } from '@/lib/client/email';
+import { duplicateSel, ed, locked, nudgeSel, removeSel, select, set, startDrag, readOnly } from '@/lib/client/email';
 import { I } from '../ui';
 import { drawn } from '@/lib/email/motion';
 import { Countdown } from './countdown';
@@ -32,7 +32,7 @@ function Rich({ html, style, id, field, live, on, multi, plain, hint = 'Write so
   const ref = useRef<HTMLDivElement>(null), last = useRef('');
   useLayoutEffect(() => { const el = ref.current; const flat = (x: string) => x.replace(/&nbsp;/g, ' '); if (el && last.current && flat(html) === flat(last.current)) { last.current = html; return; } if (el && html !== last.current) { el.innerHTML = sanitize(html); last.current = html; } }, [html]);
   const push = () => { const el = ref.current!; let h = sanitize(el.innerHTML).replace(/<span>([\s\S]*?)<\/span>/g, '$1'); if (/^(<br>|\s)*$/.test(h)) h = ''; if (h === last.current) return; last.current = h; set(id, field(h), 'text'); };
-  return <div ref={ref} className="rich" data-hint={hint} role={live ? 'textbox' : undefined} aria-label={live ? hint : undefined} aria-multiline={live ? !!multi : undefined} contentEditable={live && on} suppressContentEditableWarning spellCheck style={{ ...style, minHeight: '1em', overflowWrap: 'break-word' }} onInput={push} onBlur={push}
+  return <div ref={ref} className="rich" data-hint={hint} role={live ? 'textbox' : undefined} aria-label={live ? hint : undefined} aria-multiline={live ? !!multi : undefined} contentEditable={live && on && !readOnly()} suppressContentEditableWarning spellCheck style={{ ...style, minHeight: '1em', overflowWrap: 'break-word' }} onInput={push} onBlur={push}
     onKeyDown={(e) => { if (plain && (e.key === 'Enter' || ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)))) { e.preventDefault(); if (e.key === 'Enter') ref.current!.blur(); return; } if (e.key === 'Enter' && !e.shiftKey && !(document.queryCommandState('insertUnorderedList') || document.queryCommandState('insertOrderedList'))) { e.preventDefault(); document.execCommand('insertLineBreak'); } if (e.key === 'Escape') { e.preventDefault(); ref.current!.blur(); } }}
     onPaste={(e) => { const t = e.clipboardData.getData('text/plain'); if (t.startsWith('gr8r-email:')) return; e.preventDefault(); e.stopPropagation(); const h = e.clipboardData.getData('text/html'); document.execCommand('insertHTML', false, h && multi ? sanitize(h).replace(/ style="[^"]*"/g, '').replace(/<\/?(span|code)>/g, '') : sanitize(t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).replace(/\n/g, '<br>')); }} />;
 }

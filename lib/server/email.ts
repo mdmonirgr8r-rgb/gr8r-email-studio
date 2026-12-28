@@ -7,6 +7,7 @@ import { needPro, type User } from './auth';
 import { q, tx, type Db } from './db';
 import { HttpError } from './http';
 import { site } from './site';
+import { refuseHeld } from './teams';
 export const COLS = `id, name, kind, collection, template_id as "templateId", share_token as "shareToken", archived_at as "archivedAt", rev, created_at as "createdAt", updated_at as "updatedAt", doc->>'subject' as subject`;
 export interface DesignRow { id: string; name: string; kind: string; collection: string; templateId: string | null; shareToken: string | null; archivedAt: string | null; rev: number; doc: EmailDoc; createdAt: string; updatedAt: string; subject: string }
 export const nameSchema = z.string().trim().min(1, 'Give it a name').max(120);
@@ -22,8 +23,9 @@ export async function createDesign(u: User, o: { name?: string; doc?: EmailDoc; 
   const [d] = await q<DesignRow>(`insert into email_designs (user_id, name, kind, template_id, doc, collection) values ($1,$2,$3,$4,$5::jsonb,$6) returning ${COLS}, doc`, [u.id, name ?? 'Untitled email', o.kind ?? 'design', o.template ?? (TEMPLATE_META.some((t) => t.id === o.from) ? o.from : null), JSON.stringify(freshDoc(doc)), o.collection ?? '']); if (o.collection) await q('insert into email_collections (user_id, name) values ($1,$2) on conflict do nothing', [u.id, o.collection]); return d;
 }
 /** Saves with a revision check, and keeps a version at most every ten minutes, or whenever one is named. */
-export async function saveDesign(u: { id: string }, id: string, p: { name?: string; doc?: EmailDoc; rev?: number; label?: string; collection?: string; kind?: 'design' | 'template' }) {
+export async function saveDesign(u: Pick<User, 'id' | 'name' | 'real' | 'team'>, id: string, p: { name?: string; doc?: EmailDoc; rev?: number; label?: string; collection?: string; kind?: 'design' | 'template' }) {
   const cur = await ownDesign(u, id); if (p.doc && p.rev !== undefined && p.rev !== cur.rev) throw new HttpError(409, 'This email was changed somewhere else since you opened it.', 'conflict');
+  if (p.doc && u.team) await refuseHeld(u as User, id, cur.doc, p.doc);
   /* The document and its version are written together, and the answer goes out after the commit. */
   return tx(async (t) => {
     const [d] = await t<DesignRow>(`update email_designs set name = $3, doc = $4::jsonb, collection = $5, kind = $6, rev = rev + $7, updated_at = case when $7 = 1 or name <> $3 then now() else updated_at end where id = $1 and user_id = $2 and rev = $8 and deleted_at is null returning ${COLS}`, [id, u.id, p.name ?? cur.name, JSON.stringify(p.doc ?? cur.doc), p.collection ?? cur.collection, p.kind ?? cur.kind, p.doc ? 1 : 0, cur.rev]); if (!d) throw new HttpError(409, 'This email was changed somewhere else since you opened it.', 'conflict');

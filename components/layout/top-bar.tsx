@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { openTeam, type Team } from '@/lib/client/team';
 import { api, app, boot, fail, toast, sampleWorkspace } from '@/lib/client/app';
 import { data, load } from '@/lib/client/email-data';
 import { drafts, type DesignMeta } from '@/lib/client/email';
@@ -14,7 +15,7 @@ import { isHere, MAIN } from './nav-items';
 import { Notifications } from './notifications';
 export const initial = (n: string) => (n.trim()[0] ?? '?').toUpperCase();
 /** A person as one letter. There are no profile pictures, so none are invented. */
-export const Avatar = ({ name, size = 24 }: { name: string; size?: number }) => <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent-deep" style={{ width: size, height: size, fontSize: Math.round(size * .46) }}>{initial(name)}</span>;
+export const Avatar = ({ name, size = 24 }: { name: string; size?: number }) => <span aria-hidden data-i={initial(name)} className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent-deep before:content-[attr(data-i)]" style={{ width: size, height: size, fontSize: Math.round(size * .46) }} />;
 const item = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm hover:bg-subtle';
 export function TopBar() {
   const path = usePathname();
@@ -26,16 +27,16 @@ export function TopBar() {
     <div className="ml-auto flex min-w-0 items-center gap-1"><Search /><Notifications /><Profile /></div>
   </header>;
 }
-/** An account has one workspace today. The menu says so, and leads to the collections inside it. */
+/** The open workspace: one's own, a team, or the sample. */
 function Workspace() {
-  const user = app.use((s) => s.user), ready = app.use((s) => s.ready), cols = data.use((s) => s.collections), title = user?.sample ? 'Sample workspace' : user ? `${user.name.split(' ')[0]}’s workspace` : 'This browser';
+  const user = app.use((s) => s.user), ready = app.use((s) => s.ready), cols = data.use((s) => s.collections), title = user?.team ? user.team.name : user?.sample ? 'Sample workspace' : user ? `${user.name.split(' ')[0]}’s workspace` : 'This browser';
   return <Popover label={ready ? title : 'Workspace'} align="left" width={256} className="ml-1 hidden sm:block" triggerClass="flex h-8 max-w-[190px] items-center gap-1.5 rounded-md border border-line px-2 text-[13px] hover:bg-subtle aria-expanded:bg-subtle" trigger={<><span className="hidden truncate lg:inline">{ready ? title : 'Workspace'}</span><span className="lg:hidden"><I n="building" size={15} /></span><I n="chevron-down" size={12} /></>}>{(done) => <WorkspaceMenu title={title} cols={cols?.map((c) => c.name) ?? []} done={done} />}</Popover>;
 }
 function WorkspaceMenu({ title, cols, done }: { title: string; cols: string[]; done: () => void }) {
-  const user = app.use((s) => s.user), has = app.use((s) => s.hasSample), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), [busy, setBusy] = useState(false); useEffect(() => { if (user) void load('collections'); }, [user]);
+  const user = app.use((s) => s.user), has = app.use((s) => s.hasSample), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), [busy, setBusy] = useState(false), [teams, setTeams] = useState<Team[]>([]); useEffect(() => { if (!user) return; void load('collections'); if (!temporary) api<{ teams: Team[] }>('team').then((r) => setTeams(r.teams), () => { /* the menu works without them */ }); }, [user, temporary]);
   return <div className="-m-1.5"><Link href="/" onClick={done} className={`${item} h-11`}><span className="grid h-7 w-7 place-items-center rounded-md bg-subtle"><I n="building" size={15} /></span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{title}</span><span className="block text-xs text-muted">{user ? (user.plan === 'pro' ? 'Pro plan' : 'Free plan') : 'Drafts without an account'}</span></span><I n="check" size={14} /></Link>
     <div className="my-1.5 h-px bg-line" /><p className="px-2 pt-0.5 pb-1 text-xs text-muted">Collections</p>{cols.slice(0, 8).map((n) => <Link key={n} href={`/collections?name=${encodeURIComponent(n)}`} onClick={done} className={item}><I n="folder" size={15} /><span className="truncate">{n}</span></Link>)}<Link href="/collections" onClick={done} className={item}><I n={cols.length ? 'arrow-right' : 'plus'} size={15} />{cols.length ? 'All collections' : 'Create a collection'}</Link>
-    {user && storage && !temporary && <><div className="my-1.5 h-px bg-line" />{user.sample ? <button className={item} onClick={() => void sampleWorkspace('leave')}><I n="arrow-left" size={15} />Back to my workspace</button> : <button className={item} disabled={busy} onClick={() => { setBusy(true); void sampleWorkspace(has ? 'open' : 'load').then((ok) => !ok && setBusy(false)); }}><I n="eye" size={15} />{busy ? 'Opening' : has ? 'Open the sample workspace' : 'Load demo data'}</button>}</>}{user && <><div className="my-1.5 h-px bg-line" /><Link href="/account" onClick={done} className={item}><I n="settings" size={15} />Workspace settings</Link></>}</div>;
+    {user && storage && !temporary && !user.sample && <><div className="my-1.5 h-px bg-line" />{user.team && <button className={item} onClick={() => void openTeam(null)}><I n="arrow-left" size={15} />Back to my workspace</button>}{teams.filter((t) => t.id !== user.team?.id).map((t) => <button key={t.id} className={item} onClick={() => void openTeam(t.id)}><I n="users" size={15} /><span className="truncate">{t.name}</span></button>)}<Link href="/team" onClick={done} className={item}><I n={teams.length ? 'settings' : 'plus'} size={15} />{user.team ? 'People and roles' : teams.length ? 'Manage teams' : 'Start or join a team'}</Link></>}{user && storage && !temporary && !user.team && <><div className="my-1.5 h-px bg-line" />{user.sample ? <button className={item} onClick={() => void sampleWorkspace('leave')}><I n="arrow-left" size={15} />Back to my workspace</button> : <button className={item} disabled={busy} onClick={() => { setBusy(true); void sampleWorkspace(has ? 'open' : 'load').then((ok) => !ok && setBusy(false)); }}><I n="eye" size={15} />{busy ? 'Opening' : has ? 'Open the sample workspace' : 'Load demo data'}</button>}</>}{user && <><div className="my-1.5 h-px bg-line" /><Link href="/account" onClick={done} className={item}><I n="settings" size={15} />Workspace settings</Link></>}</div>;
 }
 /** Finds emails and templates while typing. Enter opens the full list of results. */
 function Search() {

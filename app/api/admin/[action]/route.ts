@@ -9,7 +9,7 @@ import { canVerify } from '@/lib/server/mail';
 import { canSeal } from '@/lib/server/secrets';
 import { forgetSite, put, site } from '@/lib/server/site';
 /* One file for the whole admin area. Each branch begins with the permission it needs. Reading somebody's emails is not among them. */
-const REAL = 'u.sample_of is null', no = () => new HttpError(404, 'Not found.', 'missing'), page = (p: URLSearchParams) => Math.max(0, Math.min(10000, Math.floor(Number(p.get('page')) || 0))), like = (s: string) => `%${s.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
+const REAL = 'u.sample_of is null and not u.team_space', no = () => new HttpError(404, 'Not found.', 'missing'), page = (p: URLSearchParams) => Math.max(0, Math.min(10000, Math.floor(Number(p.get('page')) || 0))), like = (s: string) => `%${s.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
 export const GET = route(async (req, x) => {
   const p = new URL(req.url).searchParams; switch ((await x.params).action) {
     case 'door': return json(await door());
