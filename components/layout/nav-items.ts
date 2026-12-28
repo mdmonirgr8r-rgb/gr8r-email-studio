@@ -9,9 +9,9 @@ export const END: readonly Place[] = [['/support', 'Help', 'info'], ['/account',
 /** Everything that Gr8r is connected to, as tabs of one page. */
 export const PLUGS: readonly Place[] = [['/connections', 'Integrations', 'plug'], ['/sending', 'Sending platforms', 'server'], ['/delivery', 'Delivery settings', 'shield']];
 /** Everything about the account, as tabs of one page. */
-export const SETTINGS: readonly Place[] = [['/account', 'Account', 'settings'], ['/usage', 'AI usage', 'ai-sparkle']];
+export const SETTINGS: readonly Place[] = [['/account', 'Account', 'settings'], ['/billing', 'Billing', 'crown'], ['/notifications', 'Notifications', 'mail'], ['/usage', 'AI usage', 'ai-sparkle']];
 export const isEditor = (path: string) => path.startsWith('/editor/');
 const under = (path: string, h: string) => path === h || path.startsWith(`${h}/`);
 export const isHere = (path: string, h: string) => (h === '/app' ? path === '/app' : h === '/connections' ? PLUGS.some(([s]) => under(path, s)) : h === '/account' ? SETTINGS.some(([s]) => under(path, s)) : under(path, h));
 /** Pages that only the sample workspace fills. */
-export const SAMPLE = [['/audience', 'Contacts'], ['/campaigns', 'Campaigns'], ['/reports', 'Report'], ['/earnings', 'Earnings']] as const;
+export const SAMPLE = [['/audience', 'Contacts'], ['/campaigns', 'Campaigns'], ['/reports', 'Report'], ['/creator?tab=earnings', 'Earnings']] as const;

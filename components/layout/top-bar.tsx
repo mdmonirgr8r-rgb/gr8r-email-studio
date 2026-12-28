@@ -2,9 +2,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, app, boot, fail, toast } from '@/lib/client/app';
+import { app } from '@/lib/client/app';
 import { data, load } from '@/lib/client/email-data';
 import { drafts, type DesignMeta } from '@/lib/client/email';
+import { signOut } from '@/lib/client/leave';
 import { look } from '@/lib/client/theme';
 import { preview, TEMPLATE_META } from '@/lib/email/templates/meta';
 import { I, Popover, Segmented } from '../ui';
@@ -49,7 +50,6 @@ function Profile() {
   const demo = app.use((s) => s.demo), temporary = app.use((s) => s.temporary), storage = app.use((s) => s.storage), user = app.use((s) => s.user), ready = app.use((s) => s.ready), router = useRouter();
   if (!ready) return <span aria-hidden className="mx-1 block h-7 w-7 rounded-full bg-subtle" />;
   if (!user) return storage && <>{demo && <DemoButton className="btn btn-dark btn-sm ml-1" />}{!temporary && <Link href="/signin" className={`btn btn-sm ml-1 ${demo ? 'btn-ghost max-sm:hidden' : 'btn-dark'}`}>Sign in</Link>}</>;
-  const out = async () => { try { await api('auth/logout', 'POST'); await boot(); router.push('/app'); toast('Signed out', 'plain'); } catch (e) { fail(e); } };
   return <Popover label="Your account" width={248} triggerClass="grid h-8 w-8 place-items-center rounded-full hover:bg-subtle" trigger={<Avatar name={user.name} src={user.avatar} size={26} />}>{(done) => <div className="-m-1.5"><div className="flex items-center gap-2.5 px-2 pt-1 pb-2"><Avatar name={user.name} src={user.avatar} size={32} /><span className="min-w-0"><span className="block truncate text-sm font-medium">{user.name}</span><span className="block truncate text-xs text-muted">{user.email}</span></span></div>
-    <div className="px-2 pb-2"><ThemeChoice /></div><div className="mb-1.5 h-px bg-line" />{([['/account', 'Account settings', 'settings'], ['/support', 'Help and support', 'message'], [user.plan === 'pro' ? '/account#billing' : '/pricing', user.plan === 'pro' ? 'Your Pro plan' : 'Get Pro', 'crown']] as const).map(([h, l, ic]) => <Link key={h} href={h} onClick={done} className={item}><I n={ic} size={15} />{l}</Link>)}<div className="my-1.5 h-px bg-line" /><button className={item} onClick={() => { done(); void out(); }}><I n="logout" size={15} />Sign out</button></div>}</Popover>;
+    <div className="px-2 pb-2"><ThemeChoice /></div><div className="mb-1.5 h-px bg-line" />{([['/account', 'Account settings', 'settings'], ['/support', 'Help and support', 'message'], [user.plan === 'pro' ? '/billing' : '/pricing', user.plan === 'pro' ? 'Your Pro plan' : 'Get Pro', 'crown']] as const).map(([h, l, ic]) => <Link key={h} href={h} onClick={done} className={item}><I n={ic} size={15} />{l}</Link>)}<div className="my-1.5 h-px bg-line" /><button className={item} onClick={() => { done(); void signOut(router.push); }}><I n="logout" size={15} />Sign out</button></div>}</Popover>;
 }

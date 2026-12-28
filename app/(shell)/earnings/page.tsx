@@ -1,3 +1,3 @@
-import { Earnings } from '@/components/email/pages/sample';
-export const metadata = { title: 'Creator earnings', robots: { index: false } };
-export default function Page() { return <Earnings />; }
+import { redirect } from 'next/navigation';
+/** Earnings are a tab of the creator page now. */
+export default function Page() { redirect('/creator?tab=earnings'); }

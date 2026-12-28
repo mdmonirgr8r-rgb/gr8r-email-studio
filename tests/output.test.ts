@@ -16,7 +16,7 @@ import { toText } from '@/lib/email/text';
 import { validate } from '@/lib/email/validate';
 const html = async (d: EmailDoc, dark = false) => (await renderEmail(d, { origin: 'https://x.test', dark })).html, blocks = (d: EmailDoc) => d.sections.flatMap((s) => s.cols.flatMap((c) => c.blocks)), byName = (n: string) => templateById(TEMPLATE_META.find((t) => t.name === n)!.id);
 test('web fonts are asked for in exactly the weights in use, and never in one that Google refuses', async () => {
-  const d = byName('Minimal Discount Campaign'), h = await html(d), used = new Set([...h.matchAll(/font-weight:\s?(\d+)/g)].map((m) => m[1])); assert.ok(used.has('300')); const urls = [...h.matchAll(/css2\?family=([^&"]+)/g)].map((m) => m[1]); assert.ok(urls.some((u) => /[@;,]300/.test(u)), urls.join());
+  const d = byName('Minimal Discount Campaign'); (blocks(d).find((b) => b.type === 'heading') as { weight?: number }).weight = 300; const h = await html(d), used = new Set([...h.matchAll(/font-weight:\s?(\d+)/g)].map((m) => m[1])); assert.ok(used.has('300')); const urls = [...h.matchAll(/css2\?family=([^&"]+)/g)].map((m) => m[1]); assert.ok(urls.some((u) => /[@;,]300/.test(u)), urls.join());
   for (const f of FONTS.filter((x) => x.google)) assert.ok(cutsOf(f.name), f.name); for (const g of GOOGLE) assert.ok(cutsOf(g.name), g.name);
   assert.match(fontUrl('jost', ['300', '600i']), /Jost:ital,wght@0,300;1,600&/); assert.match(fontUrl('anton', ['700']), /Anton:wght@400&/); assert.match(fontUrl('manrope', ['400', '400i']), /Manrope:wght@400&/); assert.equal(nearest(300, [400, 700]), 400); assert.equal(nearest(600, [500, 700]), 700);
 });

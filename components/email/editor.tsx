@@ -4,12 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, app, fail, toast, withAccount } from '@/lib/client/app';
-import { add, carried, claimDrafts, moveDraft, copySel, copyStyle, drafts, duplicateSel, ed, locked, groupSel, moveSel, openDesign, opening, type Opening, pasteStored, pasteStyle, pasteText, redo, removeSel, saveNow, select, set, setView, showSide, stepSel, ui, undo, voice, type Design, discardWork, freshDesign, keep, loadServer, restoreWork, saveAsNew, settle } from '@/lib/client/email';
+import { add, carried, claimDrafts, moveDraft, copySel, copyStyle, drafts, duplicateSel, ed, locked, groupSel, moveSel, openDesign, opening, type Opening, pasteStored, pasteStyle, pasteText, redo, removeSel, saveNow, select, set, setView, showSide, stepSel, ui, undo, voice, type Design, discardWork, freshDesign, keep, loadServer, restoreWork, saveAsNew, settle, commit, edit } from '@/lib/client/email';
 import { readWork, sameDoc, type Work } from '@/lib/client/recovery';
 import { ago, prepare, saveBlock, uploadImage } from '@/lib/client/email-data';
 import { mk } from '@/lib/email/presets';
 import type { Dir } from '@/lib/email/arrange';
-import { find, wrap } from '@/lib/email/ops';
+import { find, patch, wrap } from '@/lib/email/ops';
+import { markUsual, noteFor } from '@/lib/email/places';
+import { start } from '@/lib/client/agent';
 import { waiting } from '@/lib/email/compat';
 import { undrawn } from '@/lib/email/motion';
 import type { EmailDoc, Section } from '@/lib/email/schema';
@@ -18,17 +20,17 @@ import { keepsDark } from '@/lib/email/look';
 import { sure } from '../confirm';
 import { I, Modal, Segmented } from '../ui';
 import { AgentDialog } from './agent';
-import { AiPanel } from './ai';
+import { AiPanel, useAi } from './ai';
 import { center, zoomBy } from './bar-parts';
 import { BottomBar, both, TopBar, useKeysMark, useRoom } from './frame';
 import { LayerBar } from './layer-bar';
-import { BriefDialog } from './companion';
 import { EmailCanvas, nodeName } from './canvas';
 import { checks, toFix, useIssues } from './checklist';
 import { CommentsPanel, notes, openNotes } from './comments';
 import { Ask, ExportDialog, Preview, TestDialog, Versions } from './dialogs';
 import { Hints } from './hints';
 import { NewerTemplate } from '../market/newer';
+import { Publish, type Tools } from '../market/publish';
 import { LiveMarks } from './live';
 import { ShareDialog } from './share';
 import { useLive } from '@/lib/client/team';
@@ -41,8 +43,10 @@ import { Picker } from './picker';
 import { kbd } from '@/lib/client/keys';
 import { openLibrary } from '@/lib/client/email-library';
 /** What only works with an account, and what the sign in dialog says about it. */
-const NEEDS = { test: 'A test goes to the address of your account.', version: 'Versions are kept in your account.', versions: 'Versions are kept in your account.', template: 'Your templates are kept in your account.', block: 'Saved blocks are kept in your account.' };
-type Dialog = '' | 'preview' | 'export' | 'test' | 'versions' | 'version' | 'block' | 'template' | 'share' | 'keys' | 'brief';
+const NEEDS = { test: 'A test goes to the address of your account.', version: 'Versions are kept in your account.', versions: 'Versions are kept in your account.', template: 'Your templates are kept in your account.', block: 'Saved blocks are kept in your account.', publish: 'The marketplace works with an account.' };
+type Dialog = '' | 'preview' | 'export' | 'test' | 'versions' | 'version' | 'block' | 'template' | 'share' | 'keys' | 'publish';
+/** Marks for buyers only make sense for people who can sell. */
+const sells = () => app.get().site.flags.market || !!app.get().user?.sells;
 const startNaming = (id: string) => { openTool('layers'); ed.set({ naming: id }); };
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 export function Editor({ id }: { id: string }) {
@@ -55,7 +59,7 @@ export function Editor({ id }: { id: string }) {
   }, [id, ready, user?.id, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const b = (e: BeforeUnloadEvent) => { if (['dirty', 'saving', 'error'].includes(ed.get().status)) { void saveNow(); e.preventDefault(); } }, h = () => { if (document.visibilityState === 'hidden' && ed.get().status === 'dirty') void saveNow(); }; addEventListener('beforeunload', b); document.addEventListener('visibilitychange', h); return () => { removeEventListener('beforeunload', b); document.removeEventListener('visibilitychange', h); }; }, []);
   /* Effects that mail apps cannot show are drawn as pictures before the email is shown, exported, sent or shared. */
-  const openDlg = useCallback((v: Dialog) => { if (!app.get().user && v in NEEDS) { withAccount(NEEDS[v as keyof typeof NEEDS], () => again.current(v), v); return; } const d = ed.get().doc; if (!d || !['preview', 'export', 'test', 'share'].includes(v) || (!waiting(d).length && !undrawn(d).length)) { setDlg(v); return; } void Promise.all([import('@/lib/client/snapshot'), import('@/lib/client/motion')]).then(async ([a, b]) => { await a.drawPictures(); await b.drawMotions(); }).catch(fail).finally(() => setDlg(v)); }, []);
+  const openDlg = useCallback((v: Dialog) => { if (!app.get().user && v in NEEDS) { withAccount(NEEDS[v as keyof typeof NEEDS], () => again.current(v), v); return; } const d = ed.get().doc; if (!d || !['preview', 'export', 'test', 'share', 'publish'].includes(v) || (!waiting(d).length && !undrawn(d).length)) { setDlg(v); return; } void Promise.all([import('@/lib/client/snapshot'), import('@/lib/client/motion')]).then(async ([a, b]) => { await a.drawPictures(); await b.drawMotions(); }).catch(fail).finally(() => setDlg(v)); }, []);
   const again = useRef(openDlg); again.current = openDlg; /* Back from Google with something still to do. */ useEffect(() => { const v = new URLSearchParams(location.search).get('do') as Dialog | null; if (!v || !design || !user || design.local) return; history.replaceState(null, '', location.pathname); if (v in NEEDS || v === 'share') openDlg(v); }, [design, user, openDlg]);
   useKeys(openDlg); useEffect(() => { const on = (e: Event) => openDlg((e as CustomEvent<Dialog>).detail); addEventListener('em-dialog', on); return () => removeEventListener('em-dialog', on); }, [openDlg]);
   if (bad) return <div className="grid flex-1 place-items-center p-6 text-center"><div><h1 className="text-lg font-semibold">This email did not open</h1><p role="alert" className="mt-1.5 max-w-[46ch] text-sm text-muted">{bad}</p>{left && <p className="mt-3 max-w-[46ch] text-sm">This browser still has your copy of “{left.name}” from {new Date(left.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}.</p>}<div className="mt-4 flex flex-wrap justify-center gap-2">{left && <button className="btn btn-dark" onClick={() => saveAsNew(left).then((n) => router.replace(`/editor/${n}`), fail)}>Save my copy as a new email</button>}<button className="btn btn-line" onClick={() => setTurn(turn + 1)}>Try again</button>{user && /^[\da-f-]{36}$/i.test(id) && <Link className="btn btn-line" href={`/v/${id}`}>Request access</Link>}<Link className="btn btn-line" href="/emails">Emails</Link>{!user && <Link className="btn btn-line" href="/signin">Sign in</Link>}</div></div></div>;
@@ -138,7 +142,7 @@ function Work({ dlg, setDlg }: { dlg: Dialog; setDlg: (d: Dialog) => void }) {
     <Ask open={dlg === 'version'} onClose={close} title="Save a version" label="Name" action="Save version" value="" note="Named versions are never cleaned up automatically." onDone={async (v) => { if (d.local) throw new Error('Versions need an account. Sign in and this draft moves with you.'); if (d.fresh) throw new Error('Change something first. There is nothing to keep yet.'); if (!(await saveNow(v))) throw new Error('The version was not saved. See the message at the top.'); toast('Version saved'); }} />
     <Ask open={dlg === 'block'} onClose={close} title="Save as block" label="Name" action="Save block" value={f ? nodeName(f) : ''} note="You will find it at the end of Blocks, in every email." onDone={async (v) => { const l = picked(); if (!l.length) throw new Error('Select a section or block first.'); await saveBlock(v, l); }} />
     <Ask open={dlg === 'template'} onClose={close} title="Save as template" label="Name" action="Save template" value={d.name} note="A copy goes to Templates, My templates. This email stays as it is." onDone={async (v) => { await api('email/designs', 'POST', { name: v, doc, kind: 'template' }); toast('Template saved'); }} />
-    <BriefDialog open={dlg === 'brief'} onClose={close} /><ShareDialog open={dlg === 'share'} onClose={close} /><Keys open={dlg === 'keys'} onClose={close} /></div>;
+    <ShareDialog open={dlg === 'share'} onClose={close} /><Offering open={dlg === 'publish'} onClose={close} /><Keys open={dlg === 'keys'} onClose={close} /></div>;
 }
 /** The width where two panels leave too little for the email. */
 const useTight = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width:1024px) and (max-width:1199px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width:1024px) and (max-width:1199px)').matches, () => false);
@@ -170,10 +174,18 @@ function Stage() {
 }
 /** What follows the pointer, and the line where it will land. */
 function Dragging() { const drag = ed.use((s) => s.drag), drop = ed.use((s) => s.drop); if (!drag) return null; return <><div id="em-ghost" className="em-ghost flex h-8 items-center gap-2 rounded-md bg-overlay px-2.5 text-xs font-medium text-white shadow-pop"><I n="drag-handle" size={13} />{drag.ids && drag.ids.length > 1 ? `${drag.ids.length} items` : drag.label}</div>{drop && (drop.box ? <div className="em-drop !h-16 !rounded-md opacity-25" style={{ left: drop.x, top: drop.y, width: drop.w }} /> : <div className="em-drop" data-up={drop.h ? '' : undefined} style={{ left: drop.x, top: drop.y, width: drop.h ? undefined : drop.w, height: drop.h }} />)}</>; }
+/** The dialog that offers this email in the marketplace, with what only the editor can do for it. */
+function Offering({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ai = useAi(), id = ed.use((s) => s.design?.id) ?? '', tools = useMemo<Tools>(() => ({
+    save: async () => { if (!(await saveNow())) throw new Error('The email is not saved yet. See the message at the top.'); const d = ed.get().design!; if (d.fresh || d.local) throw new Error('Put something into the email first.'); return d.id; },
+    fix: (l) => { if (!ai.connection) { void start('checks', { connection: '', model: '' }); return; } void start('ask', { input: { ask: `Repair what the checks of the marketplace found, and nothing else. Keep the design and the words as close as possible.\n${l.map((c) => `- ${c.name}: ${c.text}`).join('\n')}`.slice(0, 3900) }, sel: [], connection: ai.connection, model: ai.model }); },
+    mark: () => { const r = markUsual(ed.get().doc!); if (r.n) commit(r.doc); return r.n; } }), [ai.connection, ai.model]);
+  return <Publish open={open} onClose={onClose} design={id} tools={tools} />;
+}
 function Context({ onBlock }: { onBlock: () => void }) {
   const m = ed.use((s) => s.menu), ref = useRef<HTMLDivElement>(null), [at, setAt] = useState({ x: 0, y: 0 });
   useLayoutEffect(() => { if (!m) return; const r = ref.current!.getBoundingClientRect(); setAt({ x: Math.min(m.x, innerWidth - r.width - 8), y: Math.min(m.y, innerHeight - r.height - 8) }); ref.current!.querySelector('button')?.focus(); const off = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && ed.set({ menu: null }); addEventListener('pointerdown', off, true); return () => removeEventListener('pointerdown', off, true); }, [m]);
-  if (!m) return null; const { doc, sel } = ed.get(), f = doc && find(doc, m.id), own = f && (f.block ?? f.col ?? f.section), hide = f && (f.block ?? f.section).hide, L: [string, string, () => void, boolean?][] = [['Copy', 'Ctrl C', () => copySel()], ['Cut', 'Ctrl X', () => copySel(true)], ['Paste below', 'Ctrl V', pasteStored], ['Copy style', 'Ctrl Alt C', copyStyle], ['Paste style', 'Ctrl Alt V', pasteStyle], ['Duplicate', 'Ctrl D', duplicateSel], ['Rename', 'F2', () => startNaming(m.id)], ...((f?.col && !f.block ? [['Move left', '←', () => moveSel('left')], ['Move right', '→', () => moveSel('right')]] : [['Move up', '↑', () => moveSel('up')], ['Move down', '↓', () => moveSel('down')]]) as [string, string, () => void][]), ...((f && !f.block && !f.col ? [f.section.group ? ['Ungroup', 'Ctrl Shift G', () => groupSel(true)] : ['Group', 'Ctrl G', () => groupSel()]] : []) as [string, string, () => void][]), ...(f?.block ? [['Select section', 'Esc', () => select(f.section.id)] as [string, string, () => void]] : []), ...(f && !f.block && !f.col ? [['Change design', '', () => ed.set({ picker: { place: { section: f.si }, swap: f.section.id } })] as [string, string, () => void]] : []), ['Add below', '', () => f && ed.set({ picker: { place: { section: f.si + 1 }, tab: 'designs' } })], [own?.lock ? 'Unlock' : 'Lock', 'Ctrl Shift L', () => sel.forEach((i) => set(i, { lock: own?.lock ? undefined : true }))], ['Comment on this', '', () => { ed.set({ right: 'comments', small: 'right' }); showSide('right'); }], [hide ? 'Show everywhere' : 'Hide on phones', '', () => sel.forEach((i) => set(i, { hide: hide ? undefined : 'mobile' }))], ['Ask AI about this', 'Ctrl J', () => dispatchEvent(new Event('em-ai'))], ...((f?.block && 'html' in f.block ? [['Remove formatting', '', () => dispatchEvent(new Event('em-plain'))]] : []) as [string, string, () => void][]), ['Save as block', '', onBlock], ['Delete', 'Del', removeSel, true]];
+  if (!m) return null; const { doc, sel } = ed.get(), f = doc && find(doc, m.id), own = f && (f.block ?? f.col ?? f.section), hide = f && (f.block ?? f.section).hide, L: [string, string, () => void, boolean?][] = [['Copy', 'Ctrl C', () => copySel()], ['Cut', 'Ctrl X', () => copySel(true)], ['Paste below', 'Ctrl V', pasteStored], ['Copy style', 'Ctrl Alt C', copyStyle], ['Paste style', 'Ctrl Alt V', pasteStyle], ['Duplicate', 'Ctrl D', duplicateSel], ['Rename', 'F2', () => startNaming(m.id)], ...((f?.col && !f.block ? [['Move left', '←', () => moveSel('left')], ['Move right', '→', () => moveSel('right')]] : [['Move up', '↑', () => moveSel('up')], ['Move down', '↓', () => moveSel('down')]]) as [string, string, () => void][]), ...((f && !f.block && !f.col ? [f.section.group ? ['Ungroup', 'Ctrl Shift G', () => groupSel(true)] : ['Group', 'Ctrl G', () => groupSel()]] : []) as [string, string, () => void][]), ...(f?.block ? [['Select section', 'Esc', () => select(f.section.id)] as [string, string, () => void]] : []), ...(f && !f.block && !f.col ? [['Change design', '', () => ed.set({ picker: { place: { section: f.si }, swap: f.section.id } })] as [string, string, () => void]] : []), ['Add below', '', () => f && ed.set({ picker: { place: { section: f.si + 1 }, tab: 'designs' } })], [own?.lock ? 'Unlock' : 'Lock', 'Ctrl Shift L', () => sel.forEach((i) => set(i, { lock: own?.lock ? undefined : true }))], ...((f?.block && sells() ? [[f.block.todo ? 'Not a place to change' : 'Mark as a place to change', '', () => { const on = !!f.block!.todo, l = sel.map((i) => find(doc!, i)?.block).filter((x) => !!x); edit((d) => l.reduce((x, b) => patch(x, b.id, { todo: on ? undefined : { note: noteFor(b) } }), d)); toast(on ? 'The mark is gone' : 'Marked. Buyers see that this is theirs to change', 'ok'); }]] : []) as [string, string, () => void][]), ['Comment on this', '', () => { ed.set({ right: 'comments', small: 'right' }); showSide('right'); }], [hide ? 'Show everywhere' : 'Hide on phones', '', () => sel.forEach((i) => set(i, { hide: hide ? undefined : 'mobile' }))], ['Ask AI about this', 'Ctrl J', () => dispatchEvent(new Event('em-ai'))], ...((f?.block && 'html' in f.block ? [['Remove formatting', '', () => dispatchEvent(new Event('em-plain'))]] : []) as [string, string, () => void][]), ['Save as block', '', onBlock], ['Delete', 'Del', removeSel, true]];
   return <div ref={ref} role="menu" aria-label="Actions" className="menu pop-in fixed z-[80] !p-1.5" style={{ left: at.x, top: at.y, width: 212 }} onKeyDown={(e) => { const b = [...ref.current!.querySelectorAll('button')], i = b.indexOf(document.activeElement as HTMLButtonElement); if (/Arrow(Up|Down)/.test(e.key)) { e.preventDefault(); e.stopPropagation(); b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus(); } if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); ed.set({ menu: null }); } }}>{L.map(([l, k, run, del]) => <button key={l} role="menuitem" className={`flex h-8 w-full items-center justify-between rounded-md px-2 text-left text-[13px] outline-none hover:bg-subtle focus:bg-subtle ${del ? 'text-bad' : ''}`} onClick={() => { ed.set({ menu: null }); run(); }}>{l}<span className="text-2xs text-muted">{kbd(k)}</span></button>)}</div>;
 }
 const KEYS: [string, [string, string][]][] = [

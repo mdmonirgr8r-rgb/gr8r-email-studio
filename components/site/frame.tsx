@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { site } from '@/lib/server/site';
 import { LEGAL, LEGAL_IDS } from '@/lib/site/legal';
 import { Logo } from '../layout/logo';
 import { AccountLinks, MobileMenu } from './menu';
@@ -11,13 +12,15 @@ export function SiteHeader() {
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">{SITE_MENU.map(([h, l]) => <Link key={h} href={h} className="rounded-md px-3 py-2 text-[15px] text-soft hover:bg-subtle hover:text-ink">{l}</Link>)}</nav>
     <div className="ml-auto flex items-center gap-2"><AccountLinks /><MobileMenu links={SITE_MENU} /></div></div></header>;
 }
-const COLS: [string, [string, string][]][] = [
+/** Everything about selling templates waits for the switch of the marketplace. */
+const cols = (market: boolean): [string, [string, string][]][] => [
   ['Product', [['/features', 'Features'], ['/templates', 'Templates'], ['/pricing', 'Pricing'], ['/changelog', 'What is new'], ['/status', 'Status']]],
   ['Learn', [['/help', 'Help center'], ['/blog', 'Blog'], ['/contact', 'Contact']]],
-  ['Company', [['/about', 'About'], ['/sell', 'Sell your templates']]],
-  ['Legal', LEGAL_IDS.map((k) => [LEGAL[k].path, LEGAL[k].name] as [string, string])],
+  ['Company', [['/about', 'About'], ...(market ? [['/sell', 'Sell your templates'] as [string, string]] : [])]],
+  ['Legal', LEGAL_IDS.filter((k) => k !== 'creators' || market).map((k) => [LEGAL[k].path, LEGAL[k].name] as [string, string])],
 ];
-export function SiteFooter() {
+export async function SiteFooter() {
+  const market = await site().then((s) => s.flags.market, () => false);
   return <footer className="mt-24 border-t border-line sm:mt-32"><div className={`${wrap} grid gap-10 py-14 sm:grid-cols-[1.3fr_repeat(4,1fr)]`}><div><Logo size={32} /><p className="mt-4 max-w-[26ch] text-sm leading-6 text-muted">Made by Gr8r Studio, for people who send emails and care how they look.</p></div>
-    {COLS.map(([t, l]) => <nav key={t} aria-label={t}><h2 className="text-sm font-semibold">{t}</h2><ul className="mt-3 grid gap-1">{l.map(([h, n]) => <li key={h}><Link href={h} className="inline-flex min-h-7 items-center text-sm text-muted hover:text-ink">{n}</Link></li>)}</ul></nav>)}</div></footer>;
+    {cols(market).map(([t, l]) => <nav key={t} aria-label={t}><h2 className="text-sm font-semibold">{t}</h2><ul className="mt-3 grid gap-1">{l.map(([h, n]) => <li key={h}><Link href={h} className="inline-flex min-h-7 items-center text-sm text-muted hover:text-ink">{n}</Link></li>)}</ul></nav>)}</div></footer>;
 }

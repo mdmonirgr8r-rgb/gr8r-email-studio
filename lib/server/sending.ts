@@ -9,6 +9,7 @@ import { sha } from './auth';
 import { q, tx } from './db';
 import { HttpError } from './http';
 import { log, reason } from './log';
+import { extra } from './packs';
 import { mailer, needMailer, Unsure, type Happened, type Letter } from './mailer';
 /* Our own sending. A person approves a campaign once, then every reader gets one row in a queue, and the queue goes out in parts of a hundred. */
 type U = { id: string; plan?: Plan };
@@ -39,7 +40,7 @@ export async function checkDomain(u: U, id: string): Promise<SendDomain> {
 export async function dropDomain(u: U, id: string) { const [d] = await q<DomainRow>('delete from send_domains where id = $1 and user_id = $2 returning *', [id, u.id]); if (d?.remote_id && !(await q('select 1 from send_domains where name = $1', [d.name])).length) await mailer()?.forget(d.remote_id).catch((e) => log('warn', 'domain_forget', reason(e))); return !!d; }
 export const mayUse = async (u: U, email: string) => { const at = email.toLowerCase().split('@')[1] ?? ''; return (await q<{ name: string }>('select name from send_domains where user_id = $1 and verified_at is not null', [u.id])).some((d) => d.name === at); };
 /* Limits */
-const monthOf = async (u: U) => { const people = (await q<{ n: number }>('select count(*)::int as n from team_members where team_id = $1', [u.id]))[0]?.n || 1; return EMAIL_LIMITS[u.plan ?? 'pro'].sends * people; };
+const monthOf = async (u: U) => { const people = (await q<{ n: number }>('select count(*)::int as n from team_members where team_id = $1', [u.id]))[0]?.n || 1; return EMAIL_LIMITS[u.plan ?? 'pro'].sends * people + (await extra(u.id, 'mail')); };
 /** How this workspace is doing. A step up needs a day in which at least half of the limit was used with good results. */
 export async function health(u: U, t = q): Promise<Health> {
   const [s] = await t<{ level: number; level_at: string; stopped_at: string | null; reason: string }>(`insert into send_state (user_id) values ($1) on conflict (user_id) do update set level = send_state.level returning level, level_at, stopped_at, reason`, [u.id]);

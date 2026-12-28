@@ -2,6 +2,7 @@ import { createHash, randomInt } from 'node:crypto';
 import type { EmailDoc } from '@/lib/email/schema';
 import { q, tx } from './db';
 import { HttpError } from './http';
+import { PUBLIC_URL } from './origin';
 import { ADAPTERS } from './send';
 import { refuseSample } from './sample';
 import { isOwner } from './testing';
@@ -13,8 +14,8 @@ const NOT_SET = 'Test sending is not ready yet. Connect your own platform.';
 const detail = (u: { email: string }) => (canVerify() || !isOwner(u) ? '' : `Only you see this. Missing on this server: ${[!key() && 'MAIL_KEY', !from() && 'MAIL_FROM'].filter(Boolean).join(' and ')}.`);
 const post = async (to: string, m: { subject: string; html: string; text: string; replyTo?: string; fromName?: string }) => { const f = from()!, r = await ADAPTERS[provider()].test!({ key: key() }, { name: 'Gr8r', subject: m.subject, preheader: '', html: m.html, text: m.text, from: { name: m.fromName ?? f.name, email: f.email }, replyTo: m.replyTo ?? '', audience: '' }, [to]); const id = typeof r === 'string' ? '' : r.ids[0]; if (!id) throw new HttpError(502, 'The mail service answered without a message id, so nobody can tell whether it was sent.', 'provider'); return id; };
 /** A short message with one link, for invitations and mentions. */
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), P = 'font:16px/1.5 Helvetica,Arial,sans-serif';
-export const postNote = (to: string, subject: string, text: string, link: string, label: string) => post(to, { subject: subject.replace(/[\r\n]+/g, ' '), text: `${text}\n\n${label}: ${link}`, html: `${text.split('\n\n').map((p) => `<p style="${P}">${esc(p)}</p>`).join('')}<p style="${P}"><a href="${esc(link)}">${esc(label)}</a></p>` });
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), P = 'font:16px/1.5 Helvetica,Arial,sans-serif', OFF = 'Choose which emails you get';
+export const postNote = (to: string, subject: string, text: string, link: string, label: string, /** The person can turn this kind of email off, and the email says where. */ off = false) => post(to, { subject: subject.replace(/[\r\n]+/g, ' '), text: `${text}\n\n${label}: ${link}${off ? `\n\n${OFF}: ${PUBLIC_URL}/notifications` : ''}`, html: `${text.split('\n\n').map((p) => `<p style="${P}">${esc(p)}</p>`).join('')}<p style="${P}"><a href="${esc(link)}">${esc(label)}</a></p>${off ? `<p style="font:13px/1.5 Helvetica,Arial,sans-serif;color:#666"><a style="color:#666" href="${esc(PUBLIC_URL)}/notifications">${OFF}</a></p>` : ''}` });
 /** The code and the link for signing in. */
 export async function postSignIn(to: string, m: { code: string; what: string; minutes: number; link: string }) {
   const lead = `Enter this code to ${m.what}:`, rest = `It works once, for ${m.minutes} minutes.`, not = 'If you did not ask for this, you can ignore this email. Nobody gets in without the code.';

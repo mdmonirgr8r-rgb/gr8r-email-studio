@@ -1,0 +1,31 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { SignIn } from '@/components/sign-in';
+import { api, app, fail, toast, type Account } from '@/lib/client/app';
+import { data, kb, load } from '@/lib/client/email-data';
+import { COUNTS, EMAIL_LIMITS, PACK, type PackKind } from '@/lib/plans';
+import { SettingsTabs } from '../layout/tabs';
+import { PageHead } from '../ui';
+import { Section } from './account';
+interface Payment { id: string; amount: number; currency: string; state: 'paid' | 'failed' | 'refunded'; at: string }
+const day = (d: string) => new Date(d).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }), STATE = { paid: 'Paid', failed: 'Card declined', refunded: 'Refunded' };
+export const toStripe = async (path: string, body?: object) => { try { location.href = (await api<{ url: string }>(`billing/${path}`, 'POST', body)).url; } catch (e) { fail(e); } };
+function Pack({ kind, price }: { kind: PackKind; price: number }) {
+  const [n, setN] = useState(1), p = PACK[kind]; return <li className="flex flex-wrap items-center gap-3 rounded-lg border border-line px-4 py-3 text-sm"><span className="min-w-[180px] flex-1"><span className="block font-medium">{(p.size * n).toLocaleString('en')} more {p.name}</span><span className="text-muted">${price * n}</span></span><label className="flex items-center gap-2"><span className="text-muted">Packs</span><select className="field !w-[72px]" value={n} onChange={(e) => setN(+e.target.value)}>{[1, 2, 3, 5, 10, 20, 50].map((x) => <option key={x}>{x}</option>)}</select></label><button className="btn btn-line" onClick={() => void toStripe('pack', { kind, n })}>Buy</button></li>;
+}
+/** The plan, how full it is, and what was paid. */
+export function BillingPage({ upgraded, more }: { upgraded: boolean; more?: boolean }) {
+  const { user, ready, site } = app.use((s) => s), lists = data.use((s) => s), [paid, setPaid] = useState<Payment[] | null>(null), uid = user?.id;
+  useEffect(() => { if (!uid) return; for (const k of ['designs', 'brands', 'blocks', 'assets'] as const) void load(k); api<{ payments: Payment[] }>('billing/payments').then((r) => setPaid(r.payments), fail); }, [uid]);
+  if (!ready) return <p className="text-sm text-muted">Loading</p>; if (!user) return <SignIn icon="crown" title="Sign in to see your plan" next="/billing" />;
+  const lim = EMAIL_LIMITS[user.plan], pro = user.plan === 'pro', use = [['Emails', lists.designs?.filter((d) => d.kind === 'design').length ?? '…'], [COUNTS.kits, `${lists.brands?.length ?? '…'} of ${lim.kits}`], [COUNTS.blocks, `${lists.blocks?.length ?? '…'} of ${lim.blocks}`], ['Pictures', `${kb(lists.used)} of ${kb(lim.storage)}`]] as const;
+  return <><PageHead title="Billing" note={user.team ? `You are in ${user.team.name}. This page is about your own account.` : 'Your plan, how much of it you use, and your payments.'} /><SettingsTabs />
+    {upgraded && <p role="status" className="mb-6 rounded-lg border border-line bg-raised p-3 text-sm">{pro ? 'Payment confirmed. Pro is active.' : 'Payment received by Stripe. Pro turns on when Stripe confirms it, usually within a minute. Reload to check.'}</p>}
+    {more && <p role="status" className="mb-6 rounded-lg border border-line bg-raised p-3 text-sm">Thank you. It counts as soon as Stripe confirms the payment, usually within a minute.</p>}
+    <div className="[&>section:first-child]:border-t-0 [&>section:first-child]:pt-2">
+      <Section title="Plan"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm"><span className="font-medium">{user.testing ? 'Pro for testing' : pro ? 'Pro' : 'Free'}</span><span className="text-muted">{user.testing ? '. No subscription and no payment. It does not exist in production.' : pro && user.planUntil ? `, current period ends ${day(user.planUntil)}` : `, since ${day(user.createdAt)}`}</span></p>{user.canTest || user.testing ? <button className="btn btn-line btn-sm" onClick={async () => { try { const r = await api<{ user: Account }>('auth/test-pro', 'POST', { on: !user.testing }); app.set({ user: r.user }); toast(r.user.testing ? 'Every Pro feature is open on this computer' : 'Back to the real plan', 'plain'); } catch (e) { fail(e); } }}>{user.testing ? 'Stop testing' : 'Test as Pro'}</button> : pro ? user.billing && <button className="btn btn-line btn-sm" onClick={() => void toStripe('portal')}>Manage subscription</button> : <Link className="btn btn-dark btn-sm" href="/pricing">See Pro</Link>}</div>{pro && user.billing && <p className="hint mt-3">Stripe opens in this tab. There you change the card, get invoices and cancel.</p>}{!pro && !site.selling && <p className="hint mt-3">Pro is not on sale yet.</p>}</Section>
+      <Section title="Usage" note={user.team ? `In ${user.team.name}` : undefined}><dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">{use.map(([k, v]) => <div key={k}><dt className="hint">{k}</dt><dd className="mt-0.5 text-sm font-medium tabular-nums">{v}</dd></div>)}</dl><p className="hint mt-4">Jobs of the assistant are under <Link className="underline underline-offset-2" href="/usage">AI usage</Link>.</p></Section>
+      {pro && (site.offer.mail > 0 || site.offer.jobs > 0) && <Section title="More this month" note="Paid once. It counts until the end of this month."><ul className="grid gap-2">{(['mail', 'jobs'] as const).filter((k) => site.offer[k] > 0).map((k) => <Pack key={k} kind={k} price={site.offer[k]} />)}</ul></Section>}
+      <Section title="Payments" note="Templates that you bought are under Purchases.">{!paid ? <p role="status" className="text-sm text-muted">Loading</p> : !paid.length ? <p className="text-sm text-muted">You have not paid for a plan yet. {site.flags.market && <Link className="underline underline-offset-2" href="/purchases">See your purchases</Link>}</p> : <ul className="divide-y divide-line rounded-lg border border-line">{paid.map((p) => <li key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm"><span className="flex-1">{day(p.at)}</span><span className={p.state === 'failed' ? 'text-bad' : 'text-muted'}>{STATE[p.state]}</span><span className="w-20 text-right font-medium tabular-nums">{new Intl.NumberFormat('en', { style: 'currency', currency: p.currency }).format(p.amount / 100)}</span></li>)}</ul>}</Section></div></>;
+}

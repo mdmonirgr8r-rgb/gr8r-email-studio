@@ -54,7 +54,7 @@ export async function ask(key: string, me: User, role: Right, note: string) {
 /** A line in the app, and an email where the site can send. Mail that fails never breaks what was done. */
 async function note1(to: string[], d: { id: string }, team: string | null, text: string, more: string, path: string) {
   if (!to.length) return; await q('insert into person_notes (user_id, team_id, design_id, body) select x, $2, $3, $4 from unnest($1::uuid[]) x', [to, team, d.id, text.slice(0, 300)]); if (!canVerify()) return;
-  const l = await q<{ email: string }>('select email from users where id = any($1::uuid[]) and verified_at is not null and not team_space', [to]); await Promise.all(l.map((p) => postNote(p.email, text.slice(0, 150), more ? `${text}\n\n${more}` : text, `${PUBLIC_URL}${path}`, 'Open the email').catch(() => { /* it is in the app */ })));
+  const l = await q<{ email: string }>('select email from users where id = any($1::uuid[]) and verified_at is not null and not team_space and not (\'access\' = any(mail_off))', [to]); await Promise.all(l.map((p) => postNote(p.email, text.slice(0, 150), more ? `${text}\n\n${more}` : text, `${PUBLIC_URL}${path}`, 'Open the email', true).catch(() => { /* it is in the app */ })));
 }
 export async function shareState(u: User, d: DesignRow, role: Rank): Promise<ShareState> {
   const [[s], people, asks, [o], [t]] = await Promise.all([

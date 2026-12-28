@@ -13,7 +13,7 @@ import { qrOf, qrPng } from './qr';
 import { allBlocks } from './ops';
 import { PRO_BLOCKS } from './presets';
 import { renderEmail } from './render';
-import { visible, type EmailDoc } from './schema';
+import { visible, type Block, type EmailDoc } from './schema';
 import { type ContactId, DIALECTS, fillSamples, SAMPLE_PHOTO, translate, type Platform } from './tags';
 import { toText } from './text';
 export const FORMATS = ['html', 'text', 'json', 'mjml', 'zip', 'figma', 'tokens', 'framer'] as const;
@@ -31,8 +31,11 @@ export const imageOrigin = (origin: string) => (origin && process.env.ASSET_BASE
 /** Nobody outside can open a preview deployment or this computer, so images there would stay empty for readers. */
 export const imageHost = (origin: string): 'ok' | 'local' | 'preview' => { const o = imageOrigin(origin); return /^https?:\/\/(localhost|127\.|\[::1\])/.test(o) ? 'local' : process.env.VERCEL_ENV === 'preview' && !process.env.ASSET_BASE_URL ? 'preview' : 'ok'; };
 export const compile = async (d0: EmailDoc, origin0: string, platform: Platform = 'html') => { const d = origin0 ? await cdn(d0) : d0, origin = imageOrigin(origin0); const w = DIALECTS[platform].when; return renderEmail(d, { origin, when: w ? (s, x) => w(s.when!.tag, s.when!.is, x) : undefined }); };
+/** A button to a page that this platform does not have would stay behind as an empty colored shape. It goes before anything is drawn. */
+const linked = (d: EmailDoc, platform: Platform, unsub?: string): EmailDoc => { const has: Record<string, string | undefined> = DIALECTS[platform].links ?? {}, dead = (b: Block) => b.type === 'button' && /^\{\{(preferences_url|view_url)(\|[^{}]*)?\}\}$/.test(b.href) && (platform === 'html' ? unsub !== 'keep' : !has[/\w+/.exec(b.href)![0]]); return allBlocks(d).some(dead) ? { ...d, sections: d.sections.map((s) => ({ ...s, cols: s.cols.map((c) => ({ ...c, blocks: c.blocks.filter((b) => !dead(b)) })) })) } : d; };
 /** HTML for a platform: compiled, with merge tags and conditions in its own syntax. */
-export async function htmlFor(d: EmailDoc, origin: string, platform: Platform, unsub?: string) {
+export async function htmlFor(d0: EmailDoc, origin: string, platform: Platform, unsub?: string) {
+  const d = linked(d0, platform, unsub);
   const t = translate((await compile(d, origin, platform)).html, platform), body = settle(t.text, d, platform, t.missing, unsub), text = translate(toText(d), platform);
   return { html: body.text, missing: body.missing, bytes: Buffer.byteLength(body.text), subject: translate(d.subject, platform).text, preheader: translate(d.preheader, platform).text, text: settle(text.text, d, platform, text.missing, unsub).text };
 }
@@ -59,13 +62,13 @@ export async function exportEmail(d: EmailDoc, o: { name: string; format: Export
   const n = slug(o.name), p = o.platform ?? 'html', file = (name: string, type: string, data: string | Uint8Array, missing?: string[]): OutFile => ({ name, type, data, missing, bytes: typeof data === 'string' ? Buffer.byteLength(data) : data.length });
   switch (o.format) {
     case 'html': { const r = await htmlFor(d, o.origin, p, o.unsub); return file(`${n}${p === 'html' ? '' : `-${p}`}.html`, 'text/html', r.html, r.missing); }
-    case 'mjml': { const r = await compile(d, o.origin, p), t = translate(r.mjml, p), x = settle(t.text, d, p, t.missing, o.unsub); return file(`${n}.mjml`, 'text/plain', x.text, x.missing); }
+    case 'mjml': { d = linked(d, p, o.unsub); const r = await compile(d, o.origin, p), t = translate(r.mjml, p), x = settle(t.text, d, p, t.missing, o.unsub); return file(`${n}.mjml`, 'text/plain', x.text, x.missing); }
     case 'text': { const y = translate(toText(d), p), t = settle(y.text, d, p, y.missing, o.unsub); return file(`${n}.txt`, 'text/plain', t.text, t.missing); }
     case 'json': return file(`${n}.email.json`, 'application/json', JSON.stringify({ format: 'gr8r-email/1', name: o.name, doc: d }, null, 1));
     case 'tokens': return file(`${n}.tokens.json`, 'application/json', JSON.stringify(toTokens(d), null, 2));
     case 'framer': { d = baked(d); const s = d.sections.find((x) => x.id === o.section) ?? d.sections.find((x) => x.cols.some((c) => c.blocks.some((b) => b.type === 'heading'))) ?? d.sections[0]; if (!s) throw new HttpError(400, 'The email is empty.', 'invalid'); const r = toFramer(d, s, o.origin); return file(`${r.name}.tsx`, 'text/plain', r.code); }
     case 'figma': { d = baked(d); const f = toFigma(d, o.name, ''), pics: Record<string, string> = {}; for (const b of allBlocks(d)) { const src = b.type === 'image' || b.type === 'logo' ? b.src : undefined; if (src && !pics[src]) { const i = await imageBytes(src); if (i) pics[src] = Buffer.from(i.data).toString('base64'); } } return file(`${n}.figma.json`, 'application/json', JSON.stringify({ ...f, images: pics })); }
-    case 'zip': {
+    case 'zip': { d = linked(d, p, o.unsub);
       const files: Record<string, Uint8Array> = {}, r = await htmlFor(d, '', p, o.unsub); let html = r.html, k = 0; const seen = new Set<string>();
       for (const m of html.matchAll(/(?:src|background|url\(['"]?)=?"?(\/(?:email|api\/email\/assets)\/[\w./-]+)/g)) { const src = m[1]; if (seen.has(src)) continue; seen.add(src); const i = await imageBytes(src); if (!i) continue; const f = `images/${src.startsWith('/email') ? src.split('/').pop() : `image-${++k}.${i.ext}`}`; files[f] = i.data; html = html.split(src).join(f); }
       for (const raw of new Set([...html.matchAll(/\/api\/email\/(?:fx|qr)\?[^"')\s]+/g)].map((m) => m[0]))) { const i = await imageBytes(raw.replace(/&amp;/g, '&')); if (!i) continue; const f = `images/image-${++k}.png`; files[f] = i.data; html = html.split(raw).join(f); }

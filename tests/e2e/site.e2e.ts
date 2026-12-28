@@ -16,7 +16,7 @@ test('every page has a title, a description, a canonical address and a share pic
   assert.match((await head('/templates/product-announcement')).image, /product-announcement\.jpg$/);
 });
 test('the sitemap lists the public pages under the address of the site, and robots keeps the app out', async () => {
-  const s = await (await fetch(`${x.base}/sitemap.xml`)).text(), l = [...s.matchAll(/<loc>([^<]+)/g)].map((m) => m[1]); assert.ok(l.every((u) => u.startsWith(x.base))); for (const p of ['/', '/pricing', '/sell', '/templates/newsletter', ...TEMPLATE_META.map((t) => `/templates/${t.id}`)]) assert.ok(l.includes(x.base + p), p); assert.ok(!l.some((u) => /^\/(app|terms|signin|editor|blog)(\/|$)/.test(u.slice(x.base.length))), 'no app pages, no placeholders and no empty pages'); for (const u of l) assert.equal((await fetch(u, { redirect: 'manual' })).status, 200, u);
+  const s = await (await fetch(`${x.base}/sitemap.xml`)).text(), l = [...s.matchAll(/<loc>([^<]+)/g)].map((m) => m[1]); assert.ok(l.every((u) => u.startsWith(x.base))); for (const p of ['/', '/pricing', '/templates/newsletter', ...TEMPLATE_META.map((t) => `/templates/${t.id}`)]) assert.ok(l.includes(x.base + p), p); assert.ok(!l.some((u) => /^\/(app|terms|signin|editor|blog)(\/|$)/.test(u.slice(x.base.length))), 'no app pages, no placeholders and no empty pages'); for (const u of l) assert.equal((await fetch(u, { redirect: 'manual' })).status, 200, u);
   const r = await (await fetch(`${x.base}/robots.txt`)).text(); for (const p of ['/app', '/editor', '/api/', '/signin']) assert.ok(r.includes(`Disallow: ${p}`), p);
 });
 test('legal pages say that they are placeholders, search engines stay out, and Pro cannot be bought', async () => {

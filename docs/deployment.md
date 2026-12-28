@@ -18,6 +18,8 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | `OWNER_EMAIL` | Optional | Optional | The account that can become the first super admin at `/admin`. It also sees technical hints, such as which of these settings is missing |
 | `ADMIN_SETUP_CODE` | Optional | Optional | 16 characters or more. Needed for the first super admin only while mail is not set up and the owner's address cannot be confirmed. Remove it afterwards |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | Test keys | Live keys | Pro. The webhook is `/api/billing/webhook` with `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted` |
+| `STRIPE_YEAR_PRICE_ID` | Optional | Optional | Pro for a whole year, equal to the yearly price at `/admin/plans`. Without it no year is offered |
+| `STRIPE_TEAM_PRICE_ID` | Optional | Optional | The Team plan: a monthly price for each person, equal to the price of Team at `/admin/plans`. Without it the page says that Team is not on sale |
 | `ASSET_BASE_URL` | Optional | Optional | Address of the built in images, when a CDN serves them |
 | `GR8R_STAGE`, `DEMO_PRO_EMAIL`, `DEMO_PRO_PASSWORD` | Optional | Never | Pro for testing |
 

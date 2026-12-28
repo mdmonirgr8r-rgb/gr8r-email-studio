@@ -1,3 +1,4 @@
+import { KINDS } from '@/lib/notices';
 import { z } from 'zod';
 import { appUrl, body, HttpError, ip, json, limit, route } from '@/lib/server/http';
 import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireReal, realUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
@@ -67,6 +68,7 @@ export const POST = route<C>(async (req, { params }) => {
     case 'address-confirm': { const u = await requireReal(), b = await body(req, z.object({ id, code })), r = await useCode(b.id, b.code, 'address', u.id); await moveAddress(u, r.email); return json({ user: publicUser((await realUser())!) }); }
     /* A small square picture, made in the browser. */
     case 'picture': { const u = await requireReal(), b = await body(req, z.object({ picture: z.string().max(60_000, 'Use a smaller picture').regex(/^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/, 'Use a PNG, JPG or WebP picture').nullable() })); await q('update users set avatar = $2 where id = $1', [u.id, b.picture]); return json({ user: publicUser((await realUser())!) }); }
+    case 'mails': { const u = await requireReal(), b = await body(req, z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) })); const [n] = await q<User>(`update users set mail_off = $2 where id = $1 returning ${userCols()}`, [u.id, [...new Set(b.off)]]); return json({ user: publicUser(entitle(n)) }); }
     case 'profile': { const u = await requireReal(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
     /* Marks the signed in account as the owner's test account. Only a server on this computer answers. */
     case 'test-pro': {

@@ -11,6 +11,7 @@ import { detect, local, OLLAMA, ollama } from '@/lib/client/ollama';
 import { allBlocks, find } from '@/lib/email/ops';
 import { claims } from '@/lib/email/claims';
 import { words } from '@/lib/email/sanitize';
+import { withSamples } from '@/lib/email/tags';
 import { AI_ORDER, type McpTool } from '@/lib/email/connect';
 import type { EmailDoc } from '@/lib/email/schema';
 import { I, Popover, Switch } from '../ui';
@@ -86,4 +87,4 @@ function Compare({ l, onClose }: { l: Line | null; onClose: () => void }) {
   const all: [string, EmailDoc, number][] = l?.options ? [['Before', l.options[0].base, -1], ...l.options.map((o, i) => [l.options!.length > 1 ? `Version ${i + 1}` : 'After', o.doc, i] as [string, EmailDoc, number])] : [];
   return <Sheet open={!!l?.options} onClose={onClose} title="Compare">{l && <div className="grid min-h-0 flex-1 auto-cols-[minmax(260px,1fr)] grid-flow-col gap-4 overflow-auto bg-subtle p-4">{all.map(([t, d, i]) => <section key={t} aria-label={t} className="flex min-h-0 min-w-0 flex-col"><div className="mb-2 flex h-8 items-center justify-between text-sm font-medium">{t}{i >= 0 && <button className="btn btn-dark btn-sm" disabled={l.options![i].state === 'applied'} onClick={() => { apply(l, i); onClose(); }}>{l.options![i].state === 'applied' ? 'In use' : 'Use this'}</button>}</div><p className="mb-2 truncate text-xs text-muted">{d.subject || 'No subject'}</p><Fit doc={d} /></section>)}</div>}</Sheet>;
 }
-export function Fit({ doc }: { doc: EmailDoc }) { const r = useRef<HTMLDivElement>(null), [w, setW] = useState(0); useEffect(() => { const o = new ResizeObserver(() => { if (r.current) setW(r.current.clientWidth); }); o.observe(r.current!); return () => o.disconnect(); }, []); const W = doc.theme.width + 40; return <div ref={r} tabIndex={0} role="group" aria-label="Email, scrolls" className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-line" style={{ background: doc.theme.colors.canvas }}>{w > 0 && <div inert style={{ width: W, zoom: w / W } as never}><EmailCanvas doc={doc} /></div>}</div>; }
+export function Fit({ doc: raw }: { doc: EmailDoc }) { const r = useRef<HTMLDivElement>(null), [w, setW] = useState(0), doc = useMemo(() => withSamples(raw), [raw]); useEffect(() => { const o = new ResizeObserver(() => { if (r.current) setW(r.current.clientWidth); }); o.observe(r.current!); return () => o.disconnect(); }, []); const W = doc.theme.width + 40; return <div ref={r} tabIndex={0} role="group" aria-label="Email, scrolls" className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-line" style={{ background: doc.theme.colors.canvas }}>{w > 0 && <div inert style={{ width: W, zoom: w / W } as never}><EmailCanvas doc={doc} /></div>}</div>; }

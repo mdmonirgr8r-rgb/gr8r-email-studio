@@ -20,7 +20,7 @@ table { rows: [[text]], head, foot, widths, aligns, rule, cell }   progress { va
 
 FONTS: ${FONTS.map((f) => `${f.id} (${f.name})`).join(', ')}. Pick one or two.
 MERGE TAGS: ${KNOWN_TAGS.map((t) => `{{${t.id}}}`).join(' ')}. Fallback text goes after a bar: {{first_name|there}}.
-IMAGES you may use, all original and free of people: ${ART.map((a) => `${artSrc(a.id)} (${a.name}, ratio ${Math.round((a.w / a.h) * 100) / 100})`).join('; ')}. Never invent other image addresses. Use a picture only when it helps, and write real alt text.
+IMAGES you may use, all original and free of people: ${ART.filter((a) => a.group !== 'Template').map((a) => `${artSrc(a.id)} (${a.name}, ratio ${Math.round((a.w / a.h) * 100) / 100})`).join('; ')}. Never invent other image addresses. Use a picture only when it helps, and write real alt text.
 
 Shadows, gradients and opacity are skipped by Outlook on Windows, so use them lightly.
 Never remove content the person wrote unless they ask for it. When a request would drop whole sections, say so in your answer.

@@ -8,13 +8,14 @@ import { NO_STORAGE, q, storageMode, tx } from './db';
 import { HttpError } from './http';
 import { canVerify, postNote } from './mail';
 import { PUBLIC_URL } from './origin';
+import { site } from './site';
 export interface TeamRow { id: string; name: string; role: TeamRole; people: number }
 export const teamsOf = (user: string) => q<TeamRow>(`select t.id, t.name, m.role, (select count(*)::int from team_members x where x.team_id = t.id) as people from team_members m join teams t on t.id = m.team_id where m.user_id = $1 order by t.name`, [user]);
 export async function membership(user: string, team: string): Promise<{ role: TeamRole; name: string; owner: string } | null> { return (await q<{ role: TeamRole; name: string; owner: string }>('select m.role, t.name, t.owner_id as owner from team_members m join teams t on t.id = m.team_id where m.team_id = $1 and m.user_id = $2', [team, user]))[0] ?? null; }
 export async function needTeam(user: string, team: string, ok: (r: TeamRole) => boolean) { const m = await membership(user, team); if (!m) throw new HttpError(404, 'That team does not exist, or you are not in it.', 'missing'); if (!ok(m.role)) throw new HttpError(403, `As ${TEAM_ROLES[m.role].toLowerCase()} you cannot do that. Ask an admin of the team.`, 'role'); return m; }
 export async function createTeam(u: User, name: string): Promise<string> {
-  if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); if (u.plan !== 'pro') throw needPro('Working as a team'); const [{ n }] = await q<{ n: number }>('select count(*)::int as n from teams where owner_id = $1', [u.id]); if (n >= 10) throw new HttpError(409, 'You own ten teams already.', 'limit'); const pass = await hashPassword(randomBytes(24).toString('hex'));
-  return tx(async (t) => { const [s] = await t<{ id: string }>(`insert into users (email, name, pass, team_space) values ('team-' || gen_random_uuid()::text || '@team.gr8r.invalid', $1, $2, true) returning id`, [name, pass]); await t('insert into teams (id, name, owner_id) values ($1,$2,$3)', [s.id, name, u.id]); await t(`insert into team_members (team_id, user_id, role) values ($1,$2,'owner')`, [s.id, u.id]); return s.id; });
+  if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); const own = (await site()).sellingTeam; if (!own && u.plan !== 'pro') throw needPro('Working as a team'); const [{ n }] = await q<{ n: number }>('select count(*)::int as n from teams where owner_id = $1', [u.id]); if (n >= 10) throw new HttpError(409, 'You own ten teams already.', 'limit'); const pass = await hashPassword(randomBytes(24).toString('hex'));
+  return tx(async (t) => { const [s] = await t<{ id: string }>(`insert into users (email, name, pass, team_space) values ('team-' || gen_random_uuid()::text || '@team.gr8r.invalid', $1, $2, true) returning id`, [name, pass]); await t('insert into teams (id, name, owner_id, own_plan) values ($1,$2,$3,$4)', [s.id, name, u.id, own]); await t(`insert into team_members (team_id, user_id, role) values ($1,$2,'owner')`, [s.id, u.id]); return s.id; });
 }
 /** The link works for seven days, once, and only for the address it was made for. */
 export async function invite(u: User, team: string, name: string, email: string, role: TeamRole) {
@@ -27,7 +28,7 @@ export async function join(u: User, token: string): Promise<string> { const i = 
 /** Tells people inside the app, and by email when the site can send. Mail that fails never breaks what was done. */
 export async function tell(to: string[], from: User, o: { design: string; name: string; text: string; body?: string }) {
   const who = [...new Set(to)].filter((x) => x !== (from.real ?? from.id)); if (!who.length) return; await q('insert into person_notes (user_id, team_id, design_id, body) select x, $2, $3, $4 from unnest($1::uuid[]) x', [who, from.team?.id ?? null, o.design, o.text.slice(0, 300)]); if (!canVerify()) return;
-  const l = await q<{ email: string }>('select email from users where id = any($1::uuid[]) and verified_at is not null and not team_space', [who]); await Promise.all(l.map((p) => postNote(p.email, o.text.slice(0, 150), `${o.text}${o.body ? `\n\n${o.body}` : ''}`, `${PUBLIC_URL}/editor/${o.design}`, 'Open the email').catch(() => { /* it is in the app */ })));
+  const l = await q<{ email: string }>('select email from users where id = any($1::uuid[]) and verified_at is not null and not team_space and not (\'comments\' = any(mail_off))', [who]); await Promise.all(l.map((p) => postNote(p.email, o.text.slice(0, 150), `${o.text}${o.body ? `\n\n${o.body}` : ''}`, `${PUBLIC_URL}/editor/${o.design}`, 'Open the email', true).catch(() => { /* it is in the app */ })));
 }
 export interface Decision { id: string; rev: number; userId: string | null; author: string; decision: 'requested' | 'approved' | 'changes'; note: string; createdAt: string }
 export const decisions = (design: string) => q<Decision>('select id, rev, user_id as "userId", author, decision, note, created_at as "createdAt" from email_reviews where design_id = $1 order by created_at desc limit 20', [design]);

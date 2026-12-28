@@ -70,7 +70,7 @@ export const fresh = (a: EmailDoc, b: EmailDoc): Issue[] => { const had = new Se
 /** Every repair that needs no decision and no model. Locked layers stay. */
 export function repair(d: EmailDoc, only?: Issue[]): EmailDoc { let doc = d; for (const i of only ?? validate(d)) if (i.auto) { const f = i.id ? find(doc, i.id) : null; if (f && (f.section.lock || f.col?.lock || f.block?.lock)) continue; try { const next = applyFix(doc, i.auto, i.id ? [i.id] : []); guard(d, next); doc = next; } catch { /* stays in the list for a person */ } } return doc; }
 /** Findings that only the sender can settle, because they need their own links, facts or address. */
-export const YOURS = /example\.com|has no link|not allowed|Sender name|placeholder|invented facts|front page|sample portrait|has no picture|not drawn|not made|already ended|preview address|on this computer|does not load|Custom merge|has no tag|merge tag/i;
+export const YOURS = /example\.com|has no link|not allowed|Sender name|placeholder|invented facts|front page|sample portrait|has no picture|not drawn|not made|already ended|preview address|on this computer|does not load|Custom merge|has no tag|merge tag|Place to change/i;
 /** The brand kit on the whole email, or on one section. It needs no model, so it is exact and costs nothing. Locked sections stay as they are. */
 export function branded(d: EmailDoc, b: Brand, section?: string): EmailDoc {
   const next = section ? applyBrandTo(d, section, b) : applyBrand(d, b), held = new Map(d.sections.filter((s) => s.lock || s.cols.some((c) => c.lock || c.blocks.some((x) => x.lock))).map((s) => [s.id, s])); return { ...next, sections: next.sections.map((s) => held.get(s.id) ?? s) };

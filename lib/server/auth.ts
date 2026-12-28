@@ -16,9 +16,9 @@ export const WORKSPACE = 'gr8r_email_workspace';
 /** Says only that somebody is signed in, so the pages of the website can offer the way back into the app. It opens nothing. */
 export const HINT = 'gr8r_in';
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; avatar?: string | null; /** Signs in with a password too. */ has_pass?: boolean; testing?: boolean; temp_pass?: boolean; granted?: boolean; suspended_at?: string | null; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean; /** A team is open. `id` is the one of the team then, and `real` the one of the person. */ team?: { id: string; name: string; role: TeamRole }; real?: string }
+export interface User { id: string; email: string; name: string; plan: Plan; created_at: string; stripe_customer: string | null; plan_until: string | null; avatar?: string | null; mail_off?: string[]; /** Signs in with a password too. */ has_pass?: boolean; testing?: boolean; temp_pass?: boolean; granted?: boolean; suspended_at?: string | null; /** The workspace with invented data is open. Its id is the one of that workspace, the plan is the one of the person. */ sample?: boolean; /** A team is open. `id` is the one of the team then, and `real` the one of the person. */ team?: { id: string; name: string; role: TeamRole }; real?: string }
 /** Every query that loads a person uses these columns and then entitle(), so the plan is decided in one place. */
-export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass', 'suspended_at', 'avatar'].map((c) => `${a}.${c}`).join()}, ${a}.pass is not null as has_pass, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
+export const userCols = (a = 'users') => `${['id', 'email', 'name', 'plan', 'created_at', 'stripe_customer', 'plan_until', 'temp_pass', 'suspended_at', 'avatar', 'mail_off'].map((c) => `${a}.${c}`).join()}, ${a}.pass is not null as has_pass, exists (select 1 from test_access ta where ta.user_id = ${a}.id) as granted`;
 export const entitle = (u: User): User => (u.plan !== 'pro' && hasTestPro(u) ? { ...u, plan: 'pro', testing: true } : u);
 /** A password that was made for testing opens nothing outside of testing, and a suspended account opens nothing at all. */
 export const blocked = (u: User) => !!u.suspended_at || (!!u.temp_pass && !testStage());
@@ -54,15 +54,15 @@ export async function currentUser(): Promise<User | null> {
 }
 /** The person inside a team: the work of the team, the plan of its owner, the rights of the role. Somebody who was taken out is back in their own workspace. */
 async function inTeam(u: User, id: string): Promise<User> {
-  const [t] = await q<User & { team: string; role: TeamRole }>(`select ${userCols('o')}, t.name as team, m.role from teams t join team_members m on m.team_id = t.id and m.user_id = $2 join users o on o.id = t.owner_id where t.id = $1`, [id, u.id]); if (!t) return u;
+  const [t] = await q<User & { team: string; own_plan: boolean; paid: boolean; role: TeamRole }>(`select ${userCols('o')}, t.name as team, t.own_plan, t.paid, m.role from teams t join team_members m on m.team_id = t.id and m.user_id = $2 join users o on o.id = t.owner_id where t.id = $1`, [id, u.id]); if (!t) return u;
   const req = current.getStore(), url = req && new URL(req.url); if (url && !mayWrite(t.role, req.method, url.pathname.replace(/^\/api\//, ''), url.searchParams.has('forever'))) throw new HttpError(403, `As ${TEAM_ROLES[t.role].toLowerCase()} of ${t.team} you cannot change this.`, 'role');
-  return { ...u, id, real: u.id, plan: blocked(t) ? 'free' : entitle(t).plan, stripe_customer: null, plan_until: null, team: { id, name: t.team, role: t.role } };
+  return { ...u, id, real: u.id, plan: blocked(t) ? 'free' : t.own_plan ? (t.paid ? 'pro' : 'free') : entitle(t).plan, stripe_customer: null, plan_until: null, team: { id, name: t.team, role: t.role } };
 }
 export async function requireReal() { const u = await realUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export async function requireUser() { const u = await currentUser(); if (!u) throw new HttpError(401, 'Sign in to do that.', 'signin'); return u; }
 export const limits = (u: { plan: Plan } | null) => LIMITS[u?.plan ?? 'free'];
 export const needPro = (what: string) => new HttpError(402, `${what} is part of Pro.`, 'upgrade');
-export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, avatar: u.avatar ?? null, password: !!u.has_pass, sample: !!u.sample, team: u.team ?? null, person: u.real ?? u.id, canTest: testStage() === 'local' && u.plan !== 'pro' });
+export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, plan: u.plan, createdAt: u.created_at, planUntil: u.plan_until, billing: !!u.stripe_customer, testing: !!u.testing, avatar: u.avatar ?? null, mailOff: u.mail_off ?? [], password: !!u.has_pass, sample: !!u.sample, team: u.team ?? null, person: u.real ?? u.id, canTest: testStage() === 'local' && u.plan !== 'pro' });
 /** API keys: only a hash is stored. Access ends the moment the owner's plan does. */
 export async function keyUser(req: Request): Promise<User> {
   const k = /^Bearer\s+(lum_[\w-]{20,})$/i.exec(req.headers.get('authorization') ?? '')?.[1];

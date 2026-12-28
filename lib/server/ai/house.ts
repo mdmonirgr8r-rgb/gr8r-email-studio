@@ -2,6 +2,7 @@ import { EMAIL_LIMITS, type Plan } from '@/lib/plans';
 import { own, type Conn } from '../connections';
 import { q } from '../db';
 import { HttpError } from '../http';
+import { extra } from '../packs';
 import { site } from '../site';
 /** The assistant that comes with an account. It runs on the server with the key of this site and is counted for each workspace, up to the number of the plan. A key of the person's own is never counted against it. */
 export const HOUSE = 'house';
@@ -12,7 +13,7 @@ export async function aiConn(u: { id: string }, id: string): Promise<Conn> {
 /** The model that really runs. For the assistant of the site, that is a setting of the site. */
 export const modelOf = (c: Conn, wanted: string) => (c.config.house ? process.env.AI_MODEL! : wanted);
 /** A team shares one pot, with the number of the plan for every person in it. */
-export async function allowance(id: string, plan: Plan): Promise<number> { const [{ n }] = await q<{ n: number }>('select count(*)::int as n from team_members where team_id = $1', [id]); return EMAIL_LIMITS[plan].ai * Math.max(1, n); }
+export async function allowance(id: string, plan: Plan): Promise<number> { const [{ n }] = await q<{ n: number }>('select count(*)::int as n from team_members where team_id = $1', [id]); return EMAIL_LIMITS[plan].ai * Math.max(1, n) + (await extra(id, 'jobs')); }
 const MONTH = `at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'`;
 export const nextMonth = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); };
 export async function usedNow(id: string): Promise<number> { const [{ n }] = await q<{ n: number }>(`select count(*)::int as n from ai_usage where user_id = $1 and not own and ok and ${MONTH}`, [id]); return n; }

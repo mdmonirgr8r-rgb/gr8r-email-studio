@@ -13,6 +13,7 @@ import { TYPE, type TextStyle } from '@/lib/email/looks';
 import { toMjml, NET_NAMES } from '@/lib/email/mjml';
 import { columnName, sectionName } from '@/lib/email/names';
 import { find, patch, setColumns } from '@/lib/email/ops';
+import { openPlaces } from '@/lib/email/places';
 import { itemOf, takes, type Item } from '@/lib/email/styles';
 import { QR_MAX, qrOf, qrSrc } from '@/lib/email/qr';
 import { isStars } from '@/lib/email/review';
@@ -65,8 +66,13 @@ export function Panel() {
       <button type="button" className={HEAD_BTN} aria-label="Search settings" title="Search settings" aria-expanded={q !== null} onClick={() => setQ(q === null ? '' : null)}><I n="search" size={13} /></button>{f && <More ids={sel} />}</div>
       {f && !many && <Crumbs f={f} />}{q !== null && <div className="px-3 pb-2"><input type="search" autoFocus aria-label="Search settings" className="field !h-7 !text-xs" placeholder="Width, corners, rotation" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setQ(null); } }} /></div>}
       {view !== 'd' && <p className={`flex items-center gap-2 px-4 py-1.5 text-2xs ${view === 'm' ? 'bg-accent-soft text-ink' : 'bg-raised text-muted'}`}><I n={view === 'm' ? 'smartphone' : 'tablet'} size={12} /><span className="flex-1">{view === 'm' ? 'Size, alignment and padding change phones only.' : 'Tablets show the desktop values.'}</span><button className="rounded underline" onClick={() => setView('d')}>Desktop</button></p>}</div>
-    {many && <Several n={sel.length} />}{f && !many && <Shut f={f} />}
+    {many && <Several n={sel.length} />}{f && !many && <Shut f={f} />}{!many && f?.block?.todo && <PlaceNote b={f.block} doc={doc} />}
     <div ref={box} data-find={q?.trim() ? '' : undefined} key={sel.join() || 'email'} inert={shut || undefined} className={shut ? 'opacity-50' : ''}>{f ? <Selected doc={doc} ids={sel} f={f} /> : <EmailForm doc={doc} />}</div></>;
+}
+/** A place that belongs to whoever uses the template. The creator writes what goes there, and the buyer sees whether the sample is still in it. */
+function PlaceNote({ b, doc }: { b: Block; doc: EmailDoc }) {
+  const sealed = !!b.todo!.was, open = useMemo(() => openPlaces(doc).some((p) => p.id === b.id), [doc, b.id]);
+  return <div className="flex items-start gap-2 border-b border-line bg-raised px-4 py-2.5 text-xs"><span className="mt-0.5 text-accent-deep"><I n={sealed && !open ? 'circle-check' : 'bookmark'} size={13} /></span>{sealed ? <p className="flex-1"><b className="font-semibold">{b.todo!.note}</b><span className="block text-muted">{open ? 'This is still the sample from the template.' : 'You changed this one.'}</span></p> : <label className="flex-1"><span className="mb-1 block text-muted">Place to change. What goes here?</span><input className="field !h-7 !text-xs" maxLength={80} value={b.todo!.note} onChange={(e) => set(b.id, { todo: { note: e.target.value } }, 'todo')} /></label>}<button type="button" className={HEAD_BTN} aria-label="Remove this mark" title="Remove this mark" onClick={() => set(b.id, { todo: undefined })}><I n="close" size={11} /></button></div>;
 }
 /** Copy a look, paste it, start again. */
 function More({ ids }: { ids: string[] }) {

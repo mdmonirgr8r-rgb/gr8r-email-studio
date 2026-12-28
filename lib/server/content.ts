@@ -15,7 +15,7 @@ export async function content(): Promise<Content> {
   g.gr8rContent = { at: Date.now(), v }; return v;
 }
 /** Nothing is sold before the texts that a buyer agrees to are final. */
-export const legalReady = async () => { const { legal } = await content(); return NEEDED_TO_SELL.every((k) => legal[k]?.final); };
+export const legalReady = async (need: readonly LegalId[] = NEEDED_TO_SELL) => { const { legal } = await content(); return need.every((k) => legal[k]?.final); };
 /** Which text a person agreed to. */
 export const legalVersion = async () => { const { legal } = await content(); return legal.terms?.final && legal.privacy?.final ? `${legal.terms.date}/${legal.privacy.date}` : 'placeholder'; };
 export const posts = (kind: 'blog' | 'changelog') => q<Post>(`select slug, title, summary, body, author, live_at as "liveAt" from site_posts where kind = $1 and live_at <= now() order by live_at desc limit 200`, [kind]).catch(() => [] as Post[]);

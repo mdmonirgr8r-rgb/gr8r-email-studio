@@ -24,7 +24,7 @@ export function useKeysMark() {
   useEffect(() => { const h = document.documentElement, key = (e: KeyboardEvent) => { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) h.dataset.keys = ''; }, mouse = () => { delete h.dataset.keys; }; addEventListener('keydown', key, true); addEventListener('pointerdown', mouse, true); return () => { removeEventListener('keydown', key, true); removeEventListener('pointerdown', mouse, true); delete h.dataset.keys; }; }, []);
 }
 const item = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm hover:bg-subtle';
-type Dlg = '' | 'preview' | 'export' | 'test' | 'versions' | 'version' | 'template' | 'share' | 'keys' | 'brief';
+type Dlg = '' | 'preview' | 'export' | 'test' | 'versions' | 'version' | 'template' | 'share' | 'keys';
 /** Everyone who has a part in this email. Who is here right now stands next to it. */
 function People({ onShare }: { onShare: () => void }) {
   const user = app.use((s) => s.user), l = notes.use((s) => s.list), others = [...new Map((l ?? []).filter((c) => c.author && c.userId !== (user?.person ?? user?.id)).map((c) => [c.author, c])).values()], name = user?.name ?? 'You';

@@ -14,6 +14,8 @@ export const CONTACTS = [{ id: 'full', name: 'A reader you know', email: 'alex@e
 export type ContactId = (typeof CONTACTS)[number]['id'];
 const LONG = new Map<string, string>([...SAMPLE, ['first_name', 'Maximiliana'], ['last_name', 'Featherstonehaugh-Montgomery'], ['email', CONTACTS[2].email], ['company', 'The International Association of Independent Studios']]), PERSON = new Set(['first_name', 'last_name', 'company']);
 export const fillSamples = (s: string, who: ContactId = 'full') => s.replace(TAG, (all, id: string, fb?: string) => (who === 'empty' && PERSON.has(id) ? (fb ?? '') : who === 'empty' && id === 'email' ? CONTACTS[1].email : (who === 'long' ? LONG : SAMPLE).get(id)) ?? fb ?? all);
+/** A whole email with the samples in place, for the small pictures of a design. Only texts change, so the original can be opened from it. */
+export const withSamples = <T,>(v: T): T => (typeof v === 'string' ? (v.includes('{{') ? fillSamples(v) : v) : Array.isArray(v) ? v.map(withSamples) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, withSamples(x)])) : v) as T;
 export const PLATFORMS = ['html', 'mailchimp', 'klaviyo', 'hubspot', 'brevo', 'instantly', 'resend', 'sendgrid', 'customerio', 'mailgun'] as const;
 /** Our own sending is not in the list of exports, because its marks mean nothing anywhere else. */
 export type Platform = (typeof PLATFORMS)[number] | 'gr8r';
