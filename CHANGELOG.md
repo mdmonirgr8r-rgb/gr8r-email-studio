@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* A marketplace for creators, under Templates. Creators join by invitation until "Open submissions" is switched on. A template goes through nine automatic checks, then a person approves it or sends it back with a reason. Its page shows it on a desktop, a phone, in dark mode and in the visitor's own brand, with license, version, changes and ratings from people who have it. A new version never changes an email that exists: its owner compares and takes all of it, some sections or nothing. Admins can go back to an older version. A retired template stays with the people who have it. Paid templates cannot be bought until a payment provider is chosen. Migration `0006_marketplace` only adds.
+
 * Teams. A Pro account starts one at `/team` and invites people by link: owner, admin, editor, approver, reviewer. The server checks the role on every request, and whatever a role does not name is closed. Comments have answers and mentions, and the people named are told in the app, and by email when mail is set up. An approver approves or asks for changes, for exactly one version, and a team can only send an approved version. Whoever is in a section holds it, and work of two people on different sections is put together when it is saved. Migration `0005_teams` only adds.
 
 * An admin area at `/admin`, with four roles: super admin, reviewer, finance and support. It asks for a code from an authenticator app, and the server checks the role on every request. Pages: Overview, People, Templates, System, Admins and an audit log that not even the database lets anyone change. For everyone else the address does not exist. Migration `0004_admin` adds two columns and five tables.
