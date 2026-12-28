@@ -237,7 +237,17 @@ A team is a hidden account row (`users.team_space`) that nobody can sign in to, 
 
 ## Marketplace
 
-The fifty templates of the studio stay in the code. Everything by other creators is in `templates`, `template_versions` and `submissions` (migration 0006). `lib/server/market.ts` holds the rules, `lib/email/template-checks.ts` the automatic checks. A submission starts as `waiting`: only the person sends it, also when an AI app prepared it. A new name or price of a live template waits in `submissions.meta` until the approval. Emails keep the section ids of the version they came from, so `newer()` can compare section by section. `lib/server/payments.ts` is the only place that a payment provider has to be added to. Until then `provider()` is null.
+The fifty templates of the studio stay in the code. Everything by other creators is in `templates`, `template_versions` and `submissions` (migration 0006). `lib/server/market.ts` holds the rules, `lib/email/template-checks.ts` the automatic checks. A submission starts as `waiting`: only the person sends it, also when an AI app prepared it. A new name or price of a live template waits in `submissions.meta` until the approval. Emails keep the section ids of the version they came from, so `newer()` can compare section by section. `lib/server/payments.ts` is the only place that knows the payment provider.
+
+### Money
+
+Three kinds of payments exist, and none works before staff switch it on in the admin area and the Stripe keys are set. The price always comes from the server.
+
+- **Pro, a year of Pro, the Team plan** are subscriptions. `billing/checkout` compares the price at Stripe with the price on the website and refuses when they differ. A team with a plan of its own (`teams.own_plan`) pays for each member. `syncSeats` in `lib/server/team-plan.ts` changes the number when somebody joins or leaves, and the daily job repeats it.
+- **More emails or more jobs of the assistant** (`lib/server/packs.ts`) are paid once and count for the calendar month of the payment. A refund takes them back.
+- **Templates of creators** (`lib/server/sales.ts`). An order becomes a sale only through the webhook. The share of the creator is written into the order, so a later change of the rate does not touch old sales. Money can be paid out after the days in the setting `hold`. A refund lowers what a creator is owed, also after a payout.
+
+Which emails a person gets is in `lib/notices.ts` and `users.mail_off`. Codes, invitations, answers of support and receipts always go out.
 
 ## Fast AI draft
 
