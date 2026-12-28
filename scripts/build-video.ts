@@ -1,4 +1,4 @@
-/** Films the editor for the home page: public/site/editor.mp4 and its first frame. Needs `npm run build` first, and ffmpeg. Usage: npx tsx scripts/build-video.ts [folder for the frames] */
+/** Films the editor for the home page: public/site/editor.mp4, the same as .webm, and the first frame. Needs `npm run build` first, and ffmpeg. Usage: npx tsx scripts/build-video.ts [folder for the frames] */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,4 +25,4 @@ try {
   const button = p.locator('#em-page [data-kind="block"]').filter({ hasText: /^Pre-order/ }).first(); await glide(await mid(button, .5, .5), 800); await press(); await rest(700); await p.keyboard.press('Escape'); await rest(250); await p.keyboard.press('ArrowUp'); await rest(1300);
   await glide({ x: 350, y: 640 }, 800); await rest(900);
 } finally { await b.close(); await s.stop(); }
-const out = join(root, 'public/site/editor.mp4'); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(dir, '%04d.jpg'), '-vf', 'scale=1440:-2:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-movflags', '+faststart', '-an', out]); await sharp(join(dir, '0000.jpg')).resize(1440).webp({ quality: 84 }).toFile(join(root, 'public/site/editor-film.webp')); console.log(n, 'frames', dir);
+/* Two files, because not every browser plays the first kind. */ for (const [end, how] of [['webm', ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '38', '-row-mt', '1', '-cpu-used', '3']], ['mp4', ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-movflags', '+faststart']]] as const) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(dir, '%04d.jpg'), '-vf', 'scale=1440:-2:flags=lanczos,format=yuv420p', ...how, '-an', join(root, `public/site/editor.${end}`)]); await sharp(join(dir, '0000.jpg')).resize(1440).webp({ quality: 84 }).toFile(join(root, 'public/site/editor-film.webp')); console.log(n, 'frames', dir);

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Closing, Cards, Desk, Faq, MailApps, Plans, SIX } from '@/components/site/pages';
+import { Film } from '@/components/site/film';
 import { wrap } from '@/components/site/frame';
 import { content } from '@/lib/server/content';
 import { site } from '@/lib/server/site';
@@ -14,7 +15,7 @@ export default async function Page() {
     <section className={`${wrap} pt-14 pb-12 sm:pt-20 sm:pb-16`}><h1 className="site-h1 max-w-[13ch]">{c.home.title}</h1><div className="mt-7 flex flex-wrap items-end justify-between gap-7"><p className="site-lead">{c.home.lead}</p><div className="flex flex-wrap gap-3"><Link href="/app?new" className="btn btn-dark !h-12 !px-6 !text-base">Start free</Link><Link href="/templates" className="btn btn-line !h-12 !px-6 !text-base">See all templates</Link></div></div></section>
     <Desk ids={SIX.filter((id) => !hidden.includes(id))} />
     <section className={`${wrap} pt-24 sm:pt-32`} aria-labelledby="s-ed"><h2 id="s-ed" className="site-h2 max-w-[18ch]">Click a text and type. Both screens change.</h2><p className="site-lead mt-4">Desktop and phone stand side by side while you work, so nothing on a small screen comes as a surprise.</p>
-      <img src="/site/editor.webp" alt="The editor with the layers on the left, one email on a desktop and a phone in the middle, and the settings on the right" width={1440} height={900} loading="lazy" className="site-shot mt-10" style={{ height: 'auto' }} /></section>
+      <Film src="/site/editor" poster="/site/editor-film.webp" label="The editor: a headline is typed on the desktop and changes on the phone at the same time, and an arrow key moves the button up" /></section>
     <MailApps />
     <section className={`${wrap} mt-24 sm:mt-32`} aria-labelledby="s-t"><div className="mb-10 flex flex-wrap items-end justify-between gap-5"><h2 id="s-t" className="site-h2 max-w-[16ch]">{TEMPLATE_META.length} designs, drawn for real emails</h2><Link href="/templates" className="btn btn-line !h-11 !px-5 !text-[15px]">See all templates</Link></div><Cards list={MORE.map((id) => TEMPLATE_META.find((t) => t.id === id)!)} hidden={hidden} /></section>
     <section className={`${wrap} mt-24 sm:mt-32`} aria-labelledby="s-p"><div className="mb-10 flex flex-wrap items-end justify-between gap-5"><h2 id="s-p" className="site-h2 max-w-[16ch]">Free until you need more</h2><Link href="/pricing" className="btn btn-line !h-11 !px-5 !text-[15px]">Compare the plans</Link></div><Plans prices={s?.prices ?? PRICES} selling={s?.selling ?? false} /></section>
