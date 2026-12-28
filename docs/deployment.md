@@ -12,6 +12,9 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | `CRON_SECRET` | | Yes | Lets Vercel start the daily job. `openssl rand -hex 32` |
 | `APP_URL` | | Yes | Public address. Images in sent emails use it |
 | `MAIL_PROVIDER`, `MAIL_KEY`, `MAIL_FROM` | Optional | Optional | Test emails to the own address, and address confirmation. With Resend only the key and a sender on a verified domain are needed |
+| `SEND_PROVIDER`, `SEND_KEY` | Optional | Optional | Our own sending, to the audience of a workspace. `resend` is the only service so far. The key needs full access, because it also adds domains. Without it, campaigns go out through connected platforms as before. |
+| `SEND_WEBHOOK_SECRET` | Optional | Optional | The signing secret of the webhook at Resend, `whsec_...`. Point the webhook to `/api/webhooks/send` with the events delivered, bounced, complained, failed and suppressed. Without it, bounces and spam marks are not counted. |
+| `AI_PROVIDER`, `AI_KEY`, `AI_MODEL` | Optional | Optional | The built in assistant. `openai`, `anthropic`, `gemini`, or `compatible` with `AI_URL`. Usage is counted for each account and shown at `/usage` and in the admin area. Set a spending limit at the provider |
 | `OWNER_EMAIL` | Optional | Optional | The account that can become the first super admin at `/admin`. It also sees technical hints, such as which of these settings is missing |
 | `ADMIN_SETUP_CODE` | Optional | Optional | 16 characters or more. Needed for the first super admin only while mail is not set up and the owner's address cannot be confirmed. Remove it afterwards |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | Test keys | Live keys | Pro. The webhook is `/api/billing/webhook` with `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted` |

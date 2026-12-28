@@ -18,7 +18,7 @@ export const AI_ORDER = ['gemini', 'ollama', 'compatible', 'openai', 'anthropic'
 export const GEMINI_FREE = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
 export const isFreeGemini = (m: string) => GEMINI_FREE.includes(m.replace(/-\d{3}$/, '')) || /^gemma-4(-|$)/.test(m);
 export type SendId = 'mailchimp' | 'klaviyo' | 'hubspot' | 'brevo' | 'instantly' | 'resend' | 'sendgrid' | 'customerio' | 'mailgun';
-export interface SendInfo { id: SendId; name: string; note: string; keys: string; help: string; fields: Field[]; template: boolean; test: boolean; schedule: boolean; send: boolean; preheader: boolean; fromName: boolean; replyTo: boolean; limits?: string }
+export interface SendInfo { id: SendId | 'gr8r'; name: string; note: string; keys: string; help: string; fields: Field[]; template: boolean; test: boolean; schedule: boolean; send: boolean; preheader: boolean; fromName: boolean; replyTo: boolean; limits?: string }
 const region = (us: string, eu: string): Field => ({ id: 'region', label: 'Region', options: [['us', us], ['eu', eu]] });
 const all = { template: true, test: true, schedule: true, send: true, preheader: true, fromName: true, replyTo: true };
 export const SENDERS: SendInfo[] = [
@@ -32,7 +32,9 @@ export const SENDERS: SendInfo[] = [
   { id: 'customerio', name: 'Customer.io', note: 'Design Studio templates, tests and newsletters.', keys: 'https://fly.customer.io/settings/api_credentials?keyType=app', help: 'Use an App API key, not a Track API key.', fields: [key('', 'App API key'), region('United States', 'Europe')], ...all, fromName: false },
   { id: 'mailgun', name: 'Mailgun', note: 'Stored templates, tests and mailing lists.', keys: 'https://app.mailgun.com/settings/api_security', help: 'Use an account key, or a sending key together with the domain it belongs to.', fields: [key(''), { id: 'domain', label: 'Sending domain', placeholder: 'mail.brand.com' }, region('United States', 'Europe')], ...all, preheader: false, limits: 'Mailgun keeps no drafts, so nothing reaches it before you approve the send. It schedules up to 3 days ahead.' },
 ];
-export const senderInfo = (id: string) => SENDERS.find((s) => s.id === id); export const aiInfo = (id: string) => AI.find((s) => s.id === id);
+/** Our own sending. It is not in the list of platforms, because there is nothing to connect. */
+export const HOUSE: SendInfo = { id: 'gr8r', name: 'Gr8r', note: 'Sends to your own audience, with unsubscribing, bounces and reports built in.', keys: '', help: '', fields: [], ...all, template: false };
+export const senderInfo = (id: string) => (id === 'gr8r' ? HOUSE : SENDERS.find((s) => s.id === id)); export const aiInfo = (id: string) => AI.find((s) => s.id === id);
 export interface McpTool { name: string; title?: string; description?: string; readOnly: boolean; destructive: boolean; on: boolean; schema: Record<string, unknown> }
 /** Developer documentation of each service. */
 export const DOCS: Record<string, string> = { openai: 'https://platform.openai.com/docs', anthropic: 'https://platform.claude.com/docs', gemini: 'https://ai.google.dev/gemini-api/docs', mailchimp: 'https://mailchimp.com/developer/', klaviyo: 'https://developers.klaviyo.com/en/', hubspot: 'https://developers.hubspot.com/docs', brevo: 'https://developers.brevo.com/', instantly: 'https://developer.instantly.ai/', resend: 'https://resend.com/docs', sendgrid: 'https://www.twilio.com/docs/sendgrid', customerio: 'https://docs.customer.io/', mailgun: 'https://documentation.mailgun.com/' };

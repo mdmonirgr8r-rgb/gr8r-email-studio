@@ -25,7 +25,7 @@ export async function createDesign(u: User, o: { name?: string; doc?: EmailDoc; 
 /** Saves with a revision check, and keeps a version at most every ten minutes, or whenever one is named. */
 export async function saveDesign(u: Pick<User, 'id' | 'name' | 'real' | 'team'>, id: string, p: { name?: string; doc?: EmailDoc; rev?: number; label?: string; collection?: string; kind?: 'design' | 'template' }) {
   const cur = await ownDesign(u, id); if (p.doc && p.rev !== undefined && p.rev !== cur.rev) throw new HttpError(409, 'This email was changed somewhere else since you opened it.', 'conflict');
-  if (p.doc && u.team) await refuseHeld(u as User, id, cur.doc, p.doc);
+  if (p.doc) await refuseHeld(u as User, id, cur.doc, p.doc);
   /* The document and its version are written together, and the answer goes out after the commit. */
   return tx(async (t) => {
     const [d] = await t<DesignRow>(`update email_designs set name = $3, doc = $4::jsonb, collection = $5, kind = $6, rev = rev + $7, updated_at = case when $7 = 1 or name <> $3 then now() else updated_at end where id = $1 and user_id = $2 and rev = $8 and deleted_at is null returning ${COLS}`, [id, u.id, p.name ?? cur.name, JSON.stringify(p.doc ?? cur.doc), p.collection ?? cur.collection, p.kind ?? cur.kind, p.doc ? 1 : 0, cur.rev]); if (!d) throw new HttpError(409, 'This email was changed somewhere else since you opened it.', 'conflict');

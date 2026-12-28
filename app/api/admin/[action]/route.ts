@@ -5,7 +5,7 @@ import { CATEGORIES, TEMPLATE_META, type TemplateChanges } from '@/lib/email/tem
 import type { Db } from '@/lib/server/db';
 import { sendSignIn } from '@/lib/server/signin';
 import { change, claim, door, enter, leave, requireAdmin, setup } from '@/lib/server/admin';
-import { addCoupon, answerTicket, contentNow, coupons, deletePerson, needsYou, overview, person, planMoney, planNow, refundPlan, removePost, savePlans, savePost, saveText, sendingNow, setup as setupList, sharedLook, takeTicket, ticketOne, tickets, usageNow } from '@/lib/server/admin-desk';
+import { addCoupon, answerTicket, contentNow, coupons, deletePerson, needsYou, overview, person, planMoney, planNow, refundPlan, removePost, savePlans, savePost, saveText, sendingNow, setup as setupList, sharedLook, startSender, takeTicket, ticketOne, tickets, usageNow } from '@/lib/server/admin-desk';
 import { q, storageMode } from '@/lib/server/db';
 import { fileStore } from '@/lib/server/files';
 import { appUrl, body, HttpError, json, limit, ip, route } from '@/lib/server/http';
@@ -51,6 +51,7 @@ export const POST = route(async (req, x) => {
     case 'leave': await leave(); return json({ ok: true });
     /* Accounts */
     case 'code': { const a = await requireAdmin(req, 'support.edit'), b = await body(req, z.object({ id })), [u] = await q<{ email: string }>(`select u.email from users u where u.id = $1 and ${REAL} and u.suspended_at is null`, [b.id]); if (!u) throw no(); await sendSignIn(req, { email: u.email }); await change(a, 'person.code_sent', u.email, {}, async () => undefined); return json({ ok: true }); }
+    case 'sender-resume': return json(await startSender(await requireAdmin(req, 'people.edit'), await body(req, z.object({ id, why }))));
     case 'person-delete': return json(await deletePerson(await requireAdmin(req, 'people.edit', true), await body(req, z.object({ id, email: z.string().trim().toLowerCase().max(200), why }))));
     /* Support */
     case 'ticket': return json(await answerTicket(await requireAdmin(req, 'support.edit'), await body(req, z.object({ id, body: z.string().trim().min(1, 'Write the answer').max(5000), internal: z.boolean().default(false) }))));

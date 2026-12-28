@@ -1,0 +1,4 @@
+import { HttpError, ip, limit, route } from '@/lib/server/http';
+import { byToken, htmlOf, varsOf } from '@/lib/server/sending';
+/** “View in browser”: the email of one reader. It may load pictures and styles, and nothing in it can run. */
+export const GET = route(async (req, x) => { limit(`view:${ip(req)}`, 120, 60e3); const { token } = await x.params, m = await byToken(token); if (!m?.mail) throw new HttpError(404, 'This link is no longer valid.', 'missing'); return new Response(htmlOf(m.mail, varsOf(m.mail, token, m.email, m.vars)), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; img-src * data:; style-src 'unsafe-inline' *; font-src *; base-uri 'none'; form-action 'none'; sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation", 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } }); });

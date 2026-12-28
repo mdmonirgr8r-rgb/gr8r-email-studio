@@ -5,13 +5,13 @@ export type Plan = keyof typeof LIMITS;
 export interface Prices { pro: number; team: number; /** The least number of people in a team plan. */ seats: number }
 export const PRICES: Prices = { pro: 19, team: 15, seats: 3 };
 /** Email Studio limits. Checked on the server when a template is opened, a file is exported or a campaign is sent. */
-export interface EmailLimits { premium: boolean; formats: readonly string[]; kits: number; blocks: number; advanced: boolean; campaigns: boolean; storage: number; /** Jobs of the built in assistant in a month. */ ai: number }
+export interface EmailLimits { premium: boolean; formats: readonly string[]; kits: number; blocks: number; advanced: boolean; campaigns: boolean; storage: number; /** Jobs of the built in assistant in a month. */ ai: number; /** Emails that our own sending takes in a month. */ sends: number }
 export const EMAIL_LIMITS: Record<Plan, EmailLimits> = {
-  free: { premium: false, formats: ['html', 'text', 'json'], kits: 1, blocks: 20, advanced: false, campaigns: false, storage: 50e6, ai: 20 },
-  pro: { premium: true, formats: ['html', 'text', 'json', 'mjml', 'zip', 'figma', 'tokens', 'framer'], kits: 50, blocks: 500, advanced: true, campaigns: true, storage: 1e9, ai: 300 },
+  free: { premium: false, formats: ['html', 'text', 'json'], kits: 1, blocks: 20, advanced: false, campaigns: false, storage: 50e6, ai: 20, sends: 0 },
+  pro: { premium: true, formats: ['html', 'text', 'json', 'mjml', 'zip', 'figma', 'tokens', 'framer'], kits: 50, blocks: 500, advanced: true, campaigns: true, storage: 1e9, ai: 300, sends: 10_000 },
 };
 /** The numbers that staff can change, with their names. */
-export const COUNTS = { kits: 'Brand kits', blocks: 'Saved blocks', storage: 'Megabytes for pictures', ai: 'Jobs of the assistant a month' } as const;
+export const COUNTS = { kits: 'Brand kits', blocks: 'Saved blocks', storage: 'Megabytes for pictures', ai: 'Jobs of the assistant a month', sends: 'Emails to an own audience a month' } as const;
 export type Count = keyof typeof COUNTS;
 export type LimitChanges = Partial<Record<Plan, Partial<Record<Count, number>>>>;
 const PLAIN = { free: { ...EMAIL_LIMITS.free }, pro: { ...EMAIL_LIMITS.pro } };
@@ -19,6 +19,6 @@ const PLAIN = { free: { ...EMAIL_LIMITS.free }, pro: { ...EMAIL_LIMITS.pro } };
 export function applyLimits(c: LimitChanges = {}) { for (const p of ['free', 'pro'] as const) for (const k of Object.keys(COUNTS) as Count[]) EMAIL_LIMITS[p][k] = c[p]?.[k] ?? PLAIN[p][k]; }
 /** What Pro adds, in words, with the numbers that count right now. */
 export const proFeatures = (all: number, free: number) => [
-  [`All ${all} templates`, `Free accounts use ${free} of them.`], ['Campaigns', 'Review, approve, schedule and send through your own platform, with results.'], ['Every export', 'MJML, ZIP with images, Figma, design tokens and Framer.'],
+  [`All ${all} templates`, `Free accounts use ${free} of them.`], ['Campaigns', 'Review, approve and send to your own audience, or through a platform you connect, with results.'], ['Every export', 'MJML, ZIP with images, Figma, design tokens and Framer.'],
   [`${EMAIL_LIMITS.pro.kits} brand kits`, `One for each client. Free accounts have ${EMAIL_LIMITS.free.kits === 1 ? 'one' : EMAIL_LIMITS.free.kits}.`], ['Advanced blocks', `Product grids, countdowns, custom MJML and ${EMAIL_LIMITS.pro.blocks} saved blocks.`], ['MCP server', 'Let Claude, ChatGPT and other AI apps work on your emails.'],
 ] as const;

@@ -6,7 +6,7 @@ import { fontOf } from '@/lib/email/fonts';
 import { typeOf } from '@/lib/email/look';
 import { addStyle, applyStyle, detach, freeName, itemOf, KIND_NAMES, newId, overrides, removeStyle, slotOf, styleOf, TEXT_KEYS, updateStyle, uses, valuesOf, type Item } from '@/lib/email/styles';
 import type { Block, EmailDoc, Style, StyleKind, Typo } from '@/lib/email/schema';
-import { I, NumberBox, Popover } from '../ui';
+import { I, Popover } from '../ui';
 import { HexRow } from './color';
 import { EffectList } from './effects-panel';
 import { FontRow, Group, HEAD_BTN, Num, Padding } from './fields';

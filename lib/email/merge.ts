@@ -1,6 +1,6 @@
 import type { EmailDoc, Section } from './schema';
 /** Equal by content. The database keeps the keys of an object in its own order, so their order says nothing. */
-function same(a: unknown, b: unknown): boolean { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const A = a as Record<string, unknown>, B = b as Record<string, unknown>; return [...new Set([...Object.keys(A), ...Object.keys(B)])].every((k) => same(A[k], B[k])); }
+export function same(a: unknown, b: unknown): boolean { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const A = a as Record<string, unknown>, B = b as Record<string, unknown>; return [...new Set([...Object.keys(A), ...Object.keys(B)])].every((k) => same(A[k], B[k])); }
 /** Puts together what two people changed since the same starting point. Sections are the unit: work on different ones never collides. Null when both changed the same thing in a different way, because then a person has to decide. */
 export function merge(base: EmailDoc, mine: EmailDoc, theirs: EmailDoc): EmailDoc | null {
   if (same(base, theirs)) return mine; if (same(base, mine)) return theirs; const pick = <T,>(b: T, m: T, t: T): { v: T } | null => (same(m, t) || same(b, t) ? { v: m } : same(b, m) ? { v: t } : null), out: Record<string, unknown> = {};

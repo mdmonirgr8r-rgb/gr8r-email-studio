@@ -1,0 +1,17 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, app, sampleWorkspace } from '@/lib/client/app';
+import { openTeam, type Team } from '@/lib/client/team';
+import { I, Popover } from '../ui';
+const item = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm hover:bg-subtle';
+/** The open workspace: one's own, a team, or the sample. */
+export function Workspace() {
+  const user = app.use((s) => s.user), ready = app.use((s) => s.ready), title = user?.team ? user.team.name : user?.sample ? 'Sample workspace' : user ? `${user.name.split(' ')[0]}’s workspace` : 'This browser';
+  return <Popover label={ready ? title : 'Workspace'} align="left" width={256} className="g-space" triggerClass="flex h-9 w-full items-center gap-2 rounded-md border border-line px-2.5 text-[13px] hover:bg-subtle aria-expanded:bg-subtle" trigger={<><span className="shrink-0"><I n={user?.team ? 'users' : 'building'} size={15} /></span><span className="g-name min-w-0 flex-1 truncate text-left">{ready ? title : 'Workspace'}</span><span className="g-name"><I n="chevron-down" size={12} /></span></>}>{(done) => <WorkspaceMenu title={title} done={done} />}</Popover>;
+}
+function WorkspaceMenu({ title, done }: { title: string; done: () => void }) {
+  const user = app.use((s) => s.user), has = app.use((s) => s.hasSample), storage = app.use((s) => s.storage), temporary = app.use((s) => s.temporary), [busy, setBusy] = useState(false), [teams, setTeams] = useState<Team[]>([]); useEffect(() => { if (user && !temporary) api<{ teams: Team[] }>('team').then((r) => setTeams(r.teams), () => { /* the menu works without them */ }); }, [user, temporary]);
+  return <div className="-m-1.5"><Link href="/app" onClick={done} className={`${item} h-11`}><span className="grid h-7 w-7 place-items-center rounded-md bg-subtle"><I n="building" size={15} /></span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{title}</span><span className="block text-xs text-muted">{user ? (user.plan === 'pro' ? 'Pro plan' : 'Free plan') : 'Drafts without an account'}</span></span><I n="check" size={14} /></Link>
+    {user && storage && !temporary && !user.sample && <><div className="my-1.5 h-px bg-line" />{user.team && <button className={item} onClick={() => void openTeam(null)}><I n="arrow-left" size={15} />Back to my workspace</button>}{teams.filter((t) => t.id !== user.team?.id).map((t) => <button key={t.id} className={item} onClick={() => void openTeam(t.id)}><I n="users" size={15} /><span className="truncate">{t.name}</span></button>)}<Link href="/team" onClick={done} className={item}><I n={teams.length ? 'settings' : 'plus'} size={15} />{user.team ? 'People and roles' : teams.length ? 'Manage teams' : 'Start or join a team'}</Link></>}{user && storage && !temporary && !user.team && <><div className="my-1.5 h-px bg-line" />{user.sample ? <button className={item} onClick={() => void sampleWorkspace('leave')}><I n="arrow-left" size={15} />Back to my workspace</button> : <button className={item} disabled={busy} onClick={() => { setBusy(true); void sampleWorkspace(has ? 'open' : 'load').then((ok) => !ok && setBusy(false)); }}><I n="eye" size={15} />{busy ? 'Opening' : has ? 'Open the sample workspace' : 'Load demo data'}</button>}</>}{user && <><div className="my-1.5 h-px bg-line" /><Link href="/account" onClick={done} className={item}><I n="settings" size={15} />Workspace settings</Link></>}</div>;
+}

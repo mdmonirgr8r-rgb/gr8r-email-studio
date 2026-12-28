@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client/app';
 import { money, type Check, type Offer } from '@/lib/market';
+import { asPhone } from '@/lib/email/simulate';
 import { I } from '../ui';
 const kept = new Map<string, Promise<string>>();
 /** The finished email as a page. Asked for once, and kept while the site is open. */
@@ -10,7 +11,7 @@ export const pageOf = (path: string) => { let p = kept.get(path); if (!p) { p = 
 /** An email in a closed frame: no scripts, no forms, and links go nowhere. */
 export function MailFrame({ path, title, width, height, className = '' }: { path: string; title: string; width: number | string; height: number | string; className?: string }) {
   const [html, setHtml] = useState(''), [bad, setBad] = useState(''); useEffect(() => { let on = true; setBad(''); pageOf(path).then((h) => on && setHtml(h), (e) => on && setBad((e as Error).message)); return () => { on = false; }; }, [path]);
-  return bad ? <p role="alert" className="p-6 text-sm text-bad">{bad}</p> : <iframe title={title} sandbox="" srcDoc={html || '<!doctype html><title>Loading</title>'} className={`block max-w-full bg-white ${className}`} style={{ width, height, border: 0 }} />;
+  return bad ? <p role="alert" className="p-6 text-sm text-bad">{bad}</p> : <iframe title={title} sandbox="" srcDoc={html ? (typeof width === 'number' && width < 480 ? asPhone(html) : html) : '<!doctype html><title>Loading</title>'} className={`block max-w-full bg-white ${className}`} style={{ width, height, border: 0 }} />;
 }
 const W = 640;
 export function OfferCard({ t }: { t: Offer }) {

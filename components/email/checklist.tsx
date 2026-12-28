@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, app, toast } from '@/lib/client/app';
 import { ed, edit, select, undo } from '@/lib/client/email';
 import { applyFix, FIXES } from '@/lib/email/fix';
+import { createStore } from '@/lib/client/store';
 import { nodeName } from './canvas';
 import { FATES, report, type Fate } from '@/lib/email/compat';
 import { allBlocks, find } from '@/lib/email/ops';
@@ -16,6 +17,8 @@ export function useIssues(doc: EmailDoc): Issue[] {
   /* Between two answers, what only the server knows stays in the list, so the count does not jump while typing. */
   return useMemo(() => (!full || !doc.sections.length ? quick : full.doc === doc ? full.issues : [...quick, ...full.issues.filter((i) => /invented facts|The HTML is|preview address|on this computer/.test(i.text))]), [quick, full, doc]);
 }
+/** The open checks, for the list of layers. */
+export const checks = createStore({ list: [] as Issue[] });
 export const toFix = (l: Issue[]) => l.filter((i) => i.level !== 'tip').length;
 const GROUPS = [['error', 'Fix before sending', 'text-bad'], ['warn', 'Check', 'text-warn'], ['tip', 'Tips', 'text-muted']] as const;
 /** Checks that say the same thing differ only in names and numbers. */

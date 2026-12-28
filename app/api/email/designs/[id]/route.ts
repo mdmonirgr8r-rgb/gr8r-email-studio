@@ -1,13 +1,16 @@
-import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { body, HttpError, json, route } from '@/lib/server/http';
-import { limits, needPro, requireUser } from '@/lib/server/auth';
+import { requireUser } from '@/lib/server/auth';
 import { q } from '@/lib/server/db';
 import { COLS, docSchema, nameSchema, ownDesign, saveDesign } from '@/lib/server/email';
-export const GET = route(async (_r, c) => { const u = await requireUser(); return json({ design: await ownDesign(u, (await c.params).id) }); });
+import { openDesign, setLink, together } from '@/lib/server/share';
+/** For the owner, the team, and people who were invited. `access` says what an invited person may do. */
+export const GET = route(async (_r, c) => { const { u, d, role } = await openDesign((await c.params).id, 'view'); return json({ design: { ...d, ...(role === 'owner' ? {} : { access: role, collection: '', shareToken: null }), together: role !== 'owner' || (!u.team && (await together(d.id))) } }); });
 export const PATCH = route(async (req, c) => {
-  const u = await requireUser(), { id } = await c.params, b = await body(req, z.object({ name: nameSchema.optional(), doc: docSchema.optional(), rev: z.number().int().optional(), label: z.string().trim().max(80).optional(), collection: z.string().trim().max(60).optional(), kind: z.enum(['design', 'template']).optional(), share: z.boolean().optional(), archived: z.boolean().optional() }));
-  if (b.share !== undefined) { await ownDesign(u, id); if (b.share && u.sample) throw new HttpError(403, 'Sample emails stay in here. Go back to your own workspace to share one.', 'sample'); if (b.share && !limits(u).sharing) throw needPro('Sharing a link'); const [d] = await q<{ shareToken: string | null }>(`update email_designs set share_token = ${b.share ? 'coalesce(share_token, $3)' : 'case when $3::text is null then null end'} where id = $1 and user_id = $2 returning share_token as "shareToken"`, [id, u.id, b.share ? randomBytes(18).toString('base64url') : null]); return json(d); }
+  const { id } = await c.params, b = await body(req, z.object({ name: nameSchema.optional(), doc: docSchema.optional(), rev: z.number().int().optional(), label: z.string().trim().max(80).optional(), collection: z.string().trim().max(60).optional(), kind: z.enum(['design', 'template']).optional(), share: z.boolean().optional(), archived: z.boolean().optional() }));
+  /* Sharing, folders and the archive belong to the owner. An invited person changes the name and the content. */
+  if (b.share === undefined && b.archived === undefined && b.collection === undefined && b.kind === undefined) { const { u } = await openDesign(id, 'edit'); return json(await saveDesign(u, id, b)); } const u = await requireUser();
+  if (b.share !== undefined) return json({ shareToken: await setLink(u, await ownDesign(u, id), { on: b.share }) });
   /* Archiving moves nothing and changes no date, so an email comes back exactly where it was. */
   if (b.archived !== undefined) { await ownDesign(u, id); const [d] = await q(`update email_designs set archived_at = ${b.archived ? 'coalesce(archived_at, now())' : 'null'} where id = $1 and user_id = $2 and deleted_at is null returning ${COLS}`, [id, u.id]); return json(d); }
   return json(await saveDesign(u, id, b));

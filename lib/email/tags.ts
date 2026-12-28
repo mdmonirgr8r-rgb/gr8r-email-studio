@@ -15,8 +15,9 @@ export type ContactId = (typeof CONTACTS)[number]['id'];
 const LONG = new Map<string, string>([...SAMPLE, ['first_name', 'Maximiliana'], ['last_name', 'Featherstonehaugh-Montgomery'], ['email', CONTACTS[2].email], ['company', 'The International Association of Independent Studios']]), PERSON = new Set(['first_name', 'last_name', 'company']);
 export const fillSamples = (s: string, who: ContactId = 'full') => s.replace(TAG, (all, id: string, fb?: string) => (who === 'empty' && PERSON.has(id) ? (fb ?? '') : who === 'empty' && id === 'email' ? CONTACTS[1].email : (who === 'long' ? LONG : SAMPLE).get(id)) ?? fb ?? all);
 export const PLATFORMS = ['html', 'mailchimp', 'klaviyo', 'hubspot', 'brevo', 'instantly', 'resend', 'sendgrid', 'customerio', 'mailgun'] as const;
-export type Platform = (typeof PLATFORMS)[number];
-export const PLATFORM_NAMES: Record<Platform, string> = { html: 'Plain HTML', mailchimp: 'Mailchimp', klaviyo: 'Klaviyo', hubspot: 'HubSpot', brevo: 'Brevo', instantly: 'Instantly', resend: 'Resend', sendgrid: 'SendGrid', customerio: 'Customer.io', mailgun: 'Mailgun' };
+/** Our own sending is not in the list of exports, because its marks mean nothing anywhere else. */
+export type Platform = (typeof PLATFORMS)[number] | 'gr8r';
+export const PLATFORM_NAMES: Record<Platform, string> = { gr8r: 'Gr8r', html: 'Plain HTML', mailchimp: 'Mailchimp', klaviyo: 'Klaviyo', hubspot: 'HubSpot', brevo: 'Brevo', instantly: 'Instantly', resend: 'Resend', sendgrid: 'SendGrid', customerio: 'Customer.io', mailgun: 'Mailgun' };
 type Field = (field: string, fallback: string) => string;
 const camel = (s: string) => s.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()), q = (s: string) => s.replace(/['"\\]/g, '');
 interface Dialect { field: Field; links: Partial<Record<TagId, string>>; when?: (tag: string, is: string | undefined, inner: string) => string }
@@ -25,6 +26,8 @@ const bars = (name: (t: string) => string) => (t: string, is: string | undefined
 const MC: Record<string, string> = { first_name: 'FNAME', last_name: 'LNAME', email: 'EMAIL', company: 'COMPANY' };
 const mc = (t: string) => MC[t] ?? t.toUpperCase().slice(0, 10), kl = (t: string) => (/^(first_name|last_name|email)$/.test(t) ? t : `person|lookup:'${t}'`), hs = (t: string) => `contact.${t.replace(/_/g, '')}`, br = (t: string) => (t === 'email' ? 'contact.EMAIL' : `contact.${{ first_name: 'FIRSTNAME', last_name: 'LASTNAME' }[t] ?? t.toUpperCase()}`), cio = (t: string) => `customer.${t}`;
 export const DIALECTS: Record<Platform, Dialect> = {
+  /* Filled in for each person by lib/server/sending.ts. */
+  gr8r: { field: (f, d) => `{{${f}${d ? `|${d}` : ''}}}`, links: { unsubscribe_url: '{{unsubscribe_url}}', preferences_url: '{{preferences_url}}', view_url: '{{view_url}}', sender_address: '{{sender_address}}' }, when: (t, is, x) => `<mj-raw>{{?${t}${is ? `=${encodeURIComponent(is)}` : ''}}}</mj-raw>${x}<mj-raw>{{/?}}</mj-raw>` },
   html: { field: (f, d) => `{{${f}${d ? `|${d}` : ''}}}`, links: {} },
   mailchimp: { field: (f, d) => (d ? `*|IF:${mc(f)}|**|${mc(f)}|**|ELSE:|*${d}*|END:IF|*` : `*|${mc(f)}|*`), links: { unsubscribe_url: '*|UNSUB|*', preferences_url: '*|UPDATE_PROFILE|*', view_url: '*|ARCHIVE|*', sender_address: '*|LIST:ADDRESSLINE|*' }, when: (t, is, x) => `<mj-raw>*|IF:${mc(t)}${is ? `=${is}` : ''}|*</mj-raw>${x}<mj-raw>*|END:IF|*</mj-raw>` },
   klaviyo: { field: (f, d) => `{{ ${kl(f)}${d ? `|default:'${q(d)}'` : ''} }}`, links: { unsubscribe_url: '{% unsubscribe_link %}', preferences_url: '{% manage_preferences_link %}', view_url: '{% web_view_link %}', sender_address: '{{ organization.full_address }}' }, when: liquid(kl) },

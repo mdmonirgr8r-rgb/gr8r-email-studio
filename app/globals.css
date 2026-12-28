@@ -24,7 +24,7 @@
   body { @apply bg-canvas text-ink text-sm antialiased; font-feature-settings: 'cv11', 'ss03'; }
   button, [role='button'], select, summary { cursor: pointer; } button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  h1, h2, h3 { text-wrap: balance; } ::selection { background: #ffd9cf; }
+  h1, h2, h3 { text-wrap: balance; } ::selection { background: #ffd9cf; } html[data-theme='dark'] ::selection { background: #7a2a14; color: #fff; } /* An email keeps its own light paper, so its words keep the light mark. */ html[data-theme='dark'] #em-page ::selection, html[data-theme='dark'] .em-sheet ::selection { background: #ffd9cf; color: #171717; }
 }
 @layer components {
   .btn { @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 text-sm font-medium select-none; transition: background-color 120ms, border-color 120ms, transform 100ms var(--ease-out), opacity 120ms; }
@@ -39,6 +39,8 @@
   .field { @apply h-9 w-full rounded-md border border-line bg-canvas px-3 text-sm placeholder:text-muted hover:border-line-strong; transition: border-color 120ms; } .field:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; } textarea.field { height: auto; padding-block: 8px; }
   .label { @apply mb-1.5 block text-xs font-medium; } .hint { @apply text-xs text-muted; }
   .card { @apply rounded-lg border border-line bg-canvas; }
+  .btn-danger { @apply bg-[#c42b1c] text-white hover:bg-[#a32316]; }
+  .tip { position: fixed; inset: auto; z-index: 120; margin: 0; padding: 0 8px; border: 0; height: 26px; max-width: min(340px, calc(100vw - 12px)); overflow: hidden; text-overflow: ellipsis; border-radius: 6px; background: #2c2d33; color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font: 500 12px/26px var(--font-sans); white-space: nowrap; pointer-events: none; } .tip kbd { margin-left: 8px; font: inherit; color: #b9b9bf; }
   .menu { @apply rounded-lg bg-canvas p-3 shadow-pop; }
   .nav { @apply flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-soft; transition: background-color 120ms; } .nav:hover { @apply bg-subtle; } 
   .nav[aria-current='page'] { @apply bg-subtle font-medium text-ink; }
@@ -59,3 +61,6 @@ input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
 .svg-host > svg { display: block; overflow: visible; }
 dialog::backdrop { background: rgb(18 18 20 / .4); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* The sidebar of the app: 240px with names, or 60px with icons only. */
+.g-side { width: 240px; } [data-side='small'] .g-side { width: 60px; } [data-side='small'] .g-side .g-name { display: none; } [data-side='small'] .g-side .g-item, [data-side='small'] .g-side .g-space button[aria-haspopup] { justify-content: center; padding-inline: 0; } [data-side='small'] .g-side .g-new { padding-inline: 0; } [data-side='small'] .g-side .g-head { height: 1px; margin: 10px 6px; padding: 0; background: var(--color-line); } [data-side='small'] .g-side .g-top { justify-content: center; } [data-side='small'] .g-side .g-foot { flex-direction: column; }

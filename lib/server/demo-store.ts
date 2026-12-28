@@ -10,7 +10,7 @@ import { guestOf } from './testing';
  */
 type Rows = Record<string, unknown[]>;
 /** In the order that the references between them need. */
-const OWN = ['email_brands', 'email_collections', 'connections', 'email_assets', 'email_blocks', 'email_designs', 'email_campaigns', 'email_library', 'email_chats', 'email_tests', 'api_keys'] as const, UNDER = ['email_versions', 'email_comments'] as const;
+const OWN = ['email_brands', 'email_collections', 'connections', 'email_assets', 'email_blocks', 'email_designs', 'email_campaigns', 'email_library', 'email_chats', 'email_tests', 'api_keys'] as const, UNDER = ['email_versions', 'email_comments', 'email_shares'] as const;
 export async function dump(q: Db['q'], id: string): Promise<Rows> {
   const out: Rows = {}; for (const t of OWN) out[t] = (await q<{ r: unknown }>(`select to_jsonb(x) as r from ${t} x where user_id = $1`, [id])).map((x) => x.r);
   for (const t of UNDER) out[t] = (await q<{ r: unknown }>(`select to_jsonb(x) as r from ${t} x where ${t === 'email_comments' ? 'user_id = $1 and ' : ''}design_id in (select id from email_designs where user_id = $1)`, [id])).map((x) => x.r); return out;
