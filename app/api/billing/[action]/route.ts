@@ -2,22 +2,24 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { appUrl, HttpError, json, route } from '@/lib/server/http';
 import { requireReal } from '@/lib/server/auth';
 import { q } from '@/lib/server/db';
+import { log } from '@/lib/server/log';
+import { site } from '@/lib/server/site';
+import { stripe, stripeReady } from '@/lib/server/stripe';
 type C = { params: Promise<{ action: string }> };
 const env = (k: string) => process.env[k];
-async function stripe<T>(path: string, form: Record<string, string>): Promise<T> {
-  const r = await fetch(`https://api.stripe.com/v1/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${env('STRIPE_SECRET_KEY')}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) });
-  const d = await r.json(); if (!r.ok) { console.error('[stripe]', d.error?.message); throw new HttpError(502, 'Stripe could not process that. You were not charged.', 'billing'); } return d;
-}
-const ready = () => { if (!env('STRIPE_SECRET_KEY') || !env('STRIPE_PRICE_ID') || !env('STRIPE_WEBHOOK_SECRET')) throw new HttpError(503, 'Payments are not connected on this deployment yet. No charge was made.', 'billing_off'); };
+const ready = () => { if (!stripeReady()) throw new HttpError(503, 'Payments are not connected on this deployment yet. No charge was made.', 'billing_off'); };
 export const POST = route<C>(async (req, { params }) => {
   const { action } = await params;
   if (action === 'webhook') return webhook(req);
   const origin = req.headers.get('origin'); if (origin && new URL(origin).host !== (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) throw new HttpError(403, 'Cross-origin request refused.');
-  const u = await requireReal(); ready(); const url = appUrl(req);
+  const u = await requireReal(); ready(); const url = appUrl(req), s = await site();
   if (action === 'checkout') {
     if (u.plan === 'pro' && !u.testing) throw new HttpError(409, 'You already have Pro.', 'already');
-    const s = await stripe<{ url: string }>('checkout/sessions', { mode: 'subscription', 'line_items[0][price]': env('STRIPE_PRICE_ID')!, 'line_items[0][quantity]': '1', client_reference_id: u.id, ...(u.stripe_customer ? { customer: u.stripe_customer } : { customer_email: u.email }), success_url: `${url}/account?upgraded=1`, cancel_url: `${url}/pro` });
-    return json({ url: s.url });
+    if (!s.selling) throw new HttpError(503, 'Pro is not on sale yet. No charge was made.', 'not_selling');
+    /* The page says one price and Stripe takes another: nobody pays until the two agree. */
+    const p = await stripe<{ unit_amount: number; currency: string; active: boolean }>(`prices/${env('STRIPE_PRICE_ID')}`); if (!p.active || p.currency !== 'usd' || p.unit_amount !== Math.round(s.prices.pro * 100)) { log('error', 'price_differs', { stripe: p.unit_amount, currency: p.currency, site: s.prices.pro }); throw new HttpError(503, 'The price is being updated. You were not charged. Try again later.', 'price'); }
+    const c = await stripe<{ url: string }>('checkout/sessions', { mode: 'subscription', 'line_items[0][price]': env('STRIPE_PRICE_ID')!, 'line_items[0][quantity]': '1', client_reference_id: u.id, allow_promotion_codes: 'true', ...(u.stripe_customer ? { customer: u.stripe_customer } : { customer_email: u.email }), success_url: `${url}/account?upgraded=1`, cancel_url: `${url}/pricing` });
+    return json({ url: c.url });
   }
   if (action === 'portal') { if (!u.stripe_customer) throw new HttpError(409, 'There is no subscription to manage.', 'none'); return json({ url: (await stripe<{ url: string }>('billing_portal/sessions', { customer: u.stripe_customer, return_url: `${url}/account` })).url }); }
   throw new HttpError(404, 'Not found.');
@@ -31,11 +33,14 @@ async function webhook(req: Request) {
   if (!ok) throw new HttpError(400, 'Invalid signature.', 'signature');
   const ev = JSON.parse(raw), o = ev.data.object;
   if ((await q('select 1 from stripe_events where id = $1', [ev.id])).length) return json({ received: true });
-  if (ev.type === 'checkout.session.completed' && o.client_reference_id && o.payment_status !== 'unpaid') await q(`update users set plan='pro', stripe_customer=$2 where id=$1`, [o.client_reference_id, o.customer]);
+  if (ev.type === 'checkout.session.completed' && o.client_reference_id && o.payment_status !== 'unpaid') { await q(`update users set plan='pro', stripe_customer=$2 where id=$1`, [o.client_reference_id, o.customer]); /* The invoice can arrive before this message does. */ await q('update payments set user_id = $1 where user_id is null and email <> $3 and email = (select email from users where id = $1) and $2::text is not null', [o.client_reference_id, o.customer, '']); }
   if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
     const live = ev.type.endsWith('updated') && ['active', 'trialing', 'past_due'].includes(o.status), end = o.current_period_end ?? o.items?.data?.[0]?.current_period_end;
     await q(`update users set plan=$2, plan_until=$3 where stripe_customer=$1`, [o.customer, live ? 'pro' : 'free', end ? new Date(end * 1000) : null]);
   }
+  /* Every payment of a plan is kept, so staff see what came in and what failed. */
+  if (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_failed') { const paid = ev.type === 'invoice.paid', pay = o.payments?.data?.[0]?.payment, [who] = await q<{ id: string }>('select id from users where stripe_customer = $1', [o.customer]); if (paid ? o.amount_paid > 0 : o.amount_due > 0) await q(`insert into payments (id, user_id, email, amount, currency, state, ref, why) values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (id) do update set state = excluded.state, amount = excluded.amount, ref = excluded.ref, why = excluded.why, at = now() where payments.state <> 'refunded'`, [o.id, who?.id ?? null, o.customer_email ?? '', paid ? o.amount_paid : o.amount_due, o.currency ?? 'usd', paid ? 'paid' : 'failed', o.payment_intent ?? pay?.payment_intent ?? o.charge ?? pay?.charge ?? '', paid ? '' : 'The card was declined']); }
+  if (ev.type === 'charge.refunded') await q(`update payments set state = 'refunded' where ref <> '' and ref = any($1)`, [[o.payment_intent, o.id].filter(Boolean)]);
   // Recorded last, so a failed update is retried by Stripe.
   await q('insert into stripe_events (id) values ($1) on conflict do nothing', [ev.id]);
   return json({ received: true });

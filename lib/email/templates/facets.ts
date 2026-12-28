@@ -10,7 +10,10 @@ const F: Record<string, Row> = {
   'payment-confirmation': [6, 4, 0], invoice: [6, 3, 0], 'password-reset': [1, 4, 3], 'account-verification': [1, 4, 0], 'subscription-renewal': [3, 4, 5], 'event-registration': [5, 4, 2], 'webinar-invitation': [5, 3, 4], 'event-reminder': [5, 0, 2], 'community-update': [5, 2, 3], 'thank-you': [2, 0, 3],
 };
 export const facets = (t: TemplateMeta) => { const [i, l, s] = F[t.id] ?? [0, 0, 0]; return { industry: INDUSTRIES[i], layout: LAYOUTS[l], style: STYLES[s] }; };
-export const FEATURED = ['studio-newsletter', 'product-announcement', 'magazine', 'product-showcase', 'agency-newsletter', 'event-invitation', 'saas-welcome', 'community-update', 'limited-offer', 'new-collection'];
+const FIRST = ['studio-newsletter', 'product-announcement', 'magazine', 'product-showcase', 'agency-newsletter', 'event-invitation', 'saas-welcome', 'community-update', 'limited-offer', 'new-collection'];
+export const FEATURED = [...FIRST];
+/** The templates that stand first, in the order that staff chose. */
+export function applyOrder(l: readonly string[] = []) { const ok = l.filter((id) => TEMPLATE_META.some((t) => t.id === id)); FEATURED.splice(0, FEATURED.length, ...(ok.length ? ok : FIRST)); }
 /** Newest first means the ones that were made last. */
 export const byNewest = [...TEMPLATE_META].reverse();
 /** The shelves of the marketplace are the categories themselves, so a template stands on exactly one and the numbers add up to all of them. */

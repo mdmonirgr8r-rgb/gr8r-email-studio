@@ -24,7 +24,7 @@ export function Rail() {
     {user && <RailLink to={['/emails?show=trash', 'Trash', 'trash']} on={path === '/emails' && trash} />}
     <button aria-label={dark ? 'Use the light theme' : 'Use the dark theme'} className={`${cell} text-muted hover:bg-subtle hover:text-ink`} onClick={() => look.set({ theme: dark ? 'light' : 'dark' })}><I n={dark ? 'sun' : 'moon'} size={17} /></button>
     {ready && user && <RailLink to={['/account', 'Settings', 'settings']} on={isHere(path, '/account')} />}
-    {ready && storage && user?.plan !== 'pro' && <RailLink to={['/pro', 'Get Pro', 'crown']} on={isHere(path, '/pro')} />}
+    {ready && storage && user?.plan !== 'pro' && <RailLink to={['/pricing', 'Get Pro', 'crown']} on={false} />}
     {tip && <span aria-hidden className="pop-in pointer-events-none fixed left-[58px] z-[90] flex h-7 -translate-y-1/2 items-center rounded-md bg-overlay px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-pop" style={{ top: tip.y }}>{tip.t}</span>}
   </aside>;
 }
@@ -38,6 +38,6 @@ export function Drawer() {
     <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4"><span className="flex items-center gap-2.5"><Logo size={24} /><span className="text-sm font-semibold">Gr8r Email Studio</span></span><button className="btn btn-ghost btn-icon" aria-label="Close navigation" onClick={close}><I n="close" /></button></div>
     {drawer && <><div className="px-3 pt-3"><button className="btn btn-dark w-full" onClick={() => app.set({ drawer: false, creating: true })}><I n="plus" size={15} />New email</button></div>
       <nav aria-label="All pages" className="min-h-0 flex-1 overflow-y-auto px-3 py-3"><div className="grid gap-px">{MAIN.map((p) => row(p))}</div><div className="my-2 h-px bg-line" /><div className="grid gap-px">{TOOLS.map((p) => row(p))}</div><div className="my-2 h-px bg-line" /><div className="grid gap-px">{SENDING.slice(1).map((p) => row(p))}</div></nav>
-      <div className="grid gap-px border-t border-line p-3">{user ? row(['/account', user.name, 'user']) : ready && row(['/signin', 'Sign in', 'login'])}{ready && user?.plan !== 'pro' && row(['/pro', 'Get Pro', 'crown'])}</div></>}
+      <div className="grid gap-px border-t border-line p-3">{user ? row(['/account', user.name, 'user']) : ready && row(['/signin', 'Sign in', 'login'])}{ready && user?.plan !== 'pro' && row(['/pricing', 'Get Pro', 'crown'])}</div></>}
   </div></dialog>;
 }

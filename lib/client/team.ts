@@ -6,7 +6,7 @@ import { edits, type TeamRole } from '@/lib/teams';
 import { find } from '@/lib/email/ops';
 export interface Team { id: string; name: string; role: TeamRole; people: number }
 /** Opens a team, or one's own workspace. The page starts again, so nothing of the other one stays on the screen. */
-export async function openTeam(team: string | null, to = '/') { try { await api('team/open', 'POST', { team }); location.assign(to); return true; } catch (e) { fail(e); return false; } }
+export async function openTeam(team: string | null, to = '/app') { try { await api('team/open', 'POST', { team }); location.assign(to); return true; } catch (e) { fail(e); return false; } }
 /** Says every five seconds, and with every new section, where this person is. Stops while the page is hidden. */
 export function useLive() {
   const team = app.use((s) => s.user?.team?.id), design = ed.use((s) => (s.design && !s.design.local && !s.design.fresh ? s.design.id : '')), at = ed.use((s) => (s.doc && s.sel[0] ? (find(s.doc, s.sel[0])?.section.id ?? '') : ''));

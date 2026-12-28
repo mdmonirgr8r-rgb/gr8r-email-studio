@@ -61,7 +61,7 @@ Neon, free plan, through Vercel:
 1. Project, Storage, Create Database, Neon. Connect it to **Preview only**, without a prefix, so the variable is called `DATABASE_URL`.
 2. Create a second one and connect it to **Production only**. A database that belongs to one of them refuses the other.
 3. Leave the option that makes a database branch for each deployment off. Each branch would start with its own copy, and emails would seem to vanish between previews.
-4. Deploy again. `/api/health` has to answer `"storage":"postgres"`.
+4. Deploy again. `/api/health` has to answer `{"ok":true}`.
 
 Going back: remove `DATABASE_URL` from Preview and deploy again. The database itself is not touched.
 

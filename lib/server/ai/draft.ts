@@ -7,7 +7,7 @@ import { uid, type EmailDoc, type Section } from '@/lib/email/schema';
 import { anySection, clean, inputSchema, parseSection, themeInput } from '@/lib/email/tools';
 import { checkTemplate } from '@/lib/email/template-checks';
 import { isFreeGemini } from '@/lib/email/connect';
-import { aiCreds, using, type Conn } from '../connections';
+import { aiCreds, countJob, using, type Conn } from '../connections';
 import { HttpError } from '../http';
 import { GUIDE } from './prompt';
 import { models, session, type AiProvider, type ToolDef } from './providers';
@@ -35,7 +35,8 @@ export async function draft(job: DraftJob): Promise<void> {
   const system = `${HEAD}${GUIDE}\n${SAFE}${job.pro ? '' : '\nThis account is on the free plan, so do not use countdown, html or mjml blocks.'}${job.brand ? `\n<brand>${JSON.stringify({ ...job.brand, apply: undefined })}</brand> Use this brand's name and tone. The theme already has its colors and fonts.` : ''}`, given = `<request>${job.prompt}</request>${job.material ? `\n<material>${job.material.replace(/<\/?material>/gi, '')}</material>` : ''}`;
   const section = (args: Record<string, unknown>, doc: EmailDoc) => { const s = parseSection(doc, args); if (!s.cols.some((c) => c.blocks.length)) throw new OpError('The section has no blocks.'); if (!job.pro && allBlocks({ ...doc, sections: [s] }).some((b) => PRO_BLOCKS.includes(b.type))) throw new OpError('Countdown, html and mjml blocks are not available on this plan. Use other blocks.'); return s; };
   const write = (doc: EmailDoc, parts: { name: string; about: string }[], i: number, was?: Section) => ask(job, { model: job.model, system, tool: PART, count, take: (a) => ({ ...section(a, doc), name: parts[i].name.slice(0, 60) }), prompt: `${given}\n<theme>${JSON.stringify(doc.theme)}</theme>\n<subject>${doc.subject}</subject>\n<outline>\n${parts.map((p, k) => `${k + 1}. ${p.name}: ${p.about}`).join('\n')}\n</outline>\n${was ? `<section>${JSON.stringify(was)}</section>\nWrite this section again, in a clearly better way. It keeps its place and its job.` : ''}\nWrite only section ${i + 1}, "${parts[i].name}". The others are written at the same time by somebody else, so do not repeat what they say.` });
-  await using(job.conn, 'Generate', async () => {
+  const done = (ok: boolean) => countJob(job.conn.user_id, job.conn, { kind: 'draft', model: job.model, tokens, ok });
+  try { await using(job.conn, 'Generate', async () => {
     if (job.only) { const at = job.doc.sections.findIndex((s) => s.id === job.only!.id), was = job.doc.sections[at], parts = was ? job.doc.sections.map((s, i) => ({ name: s.name || `Section ${i + 1}`, about: i === at && job.only!.about ? job.only!.about : words(s) })) : [{ name: job.only.name, about: job.only.about }]; const s = await write(job.doc, parts, Math.max(0, at), was); job.emit({ type: 'part', id: job.only.id, section: was ? { ...s, id: was.id } : s, ms: ms() }); job.emit({ type: 'done', checks: [], ms: ms(), tokens, requests }); return; }
     const quick = await quickModel(job.conn, job.model), make = (model: string) => ask(job, { model, system, tool: PLAN, count, take: (a) => { const p = planIn.parse(a); let d: EmailDoc = { ...job.doc, kind: p.kind, subject: p.subject, preheader: p.preheader, sections: [] }; if (p.theme) d = clean(d, p.theme); return { p, doc: job.brand ? applyBrand(d, job.brand) : d }; }, prompt: `${given}\nPlan this email.` });
     /* A small model that is not open to this key must not stop the work. */
@@ -46,6 +47,6 @@ export async function draft(job: DraftJob): Promise<void> {
     await Promise.all(Array.from({ length: aiCreds(job.conn).provider === 'gemini' && aiCreds(job.conn).freeOnly !== false ? 3 : 7 }, lane)); if (!got.some(Boolean)) throw last ?? new HttpError(422, 'The model wrote nothing. Try again.', 'provider');
     const checks = (await checkTemplate({ ...doc, sections: [...(head ? [head] : []), ...got.filter((s): s is Section => !!s), foot] }, { origin: job.origin })).filter((c) => !c.ok && c.id !== 'same').map((c) => ({ name: c.name, text: c.text })); if (!job.brand?.address) checks.push({ name: 'Postal address', text: 'Write your postal address in the footer.' });
     job.emit({ type: 'done', checks, ms: ms(), tokens, requests });
-  });
+  }); } catch (e) { await done(false); throw e; } await done(true);
 }
 const words = (s: Section) => allBlocks({ sections: [s] } as EmailDoc).map((b) => ('html' in b ? b.html.replace(/<[^>]+>/g, ' ') : 'label' in b ? b.label : b.type)).join(' ').replace(/\s+/g, ' ').slice(0, 300);

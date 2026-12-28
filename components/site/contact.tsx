@@ -1,0 +1,15 @@
+'use client';
+import { useState } from 'react';
+import { I } from '../ui';
+export const TOPICS = { help: 'I need help with something', bug: 'Something is broken', plan: 'Plans and payment', market: 'Marketplace and creators', privacy: 'My data and privacy', other: 'Something else' } as const;
+/** Writes to support. It makes a ticket, so the message is kept even when no mail service is connected. */
+export function ContactForm({ topic = 'help', name = '', email = '' }: { topic?: string; name?: string; email?: string }) {
+  const [busy, setBusy] = useState(false), [bad, setBad] = useState(''), [done, setDone] = useState<{ number: number; mail: boolean } | null>(null);
+  if (done) return <div role="status" className="rounded-2xl border border-line p-8"><span className="text-ok-deep"><I n="circle-check" size={28} /></span><h2 className="site-h3 mt-4">We have your message</h2><p className="mt-2 max-w-[48ch] text-soft">Its number is {done.number}. {done.mail ? 'The answer comes by email.' : 'The answer comes by email, and under Support if you have an account.'}</p><button className="btn btn-line mt-6" onClick={() => setDone(null)}>Write another one</button></div>;
+  return <form className="grid gap-5" onSubmit={async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.currentTarget)); setBusy(true); setBad(''); try { const r = await fetch('/api/support/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }), j = await r.json(); if (!r.ok) throw new Error(j.error); setDone(j); } catch (x) { setBad((x as Error).message); } finally { setBusy(false); } }}>
+    <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="c-name" className="label !text-sm">Your name</label><input id="c-name" name="name" className="field" autoComplete="name" required maxLength={80} defaultValue={name} /></div><div><label htmlFor="c-email" className="label !text-sm">Email address</label><input id="c-email" name="email" type="email" className="field" autoComplete="email" required maxLength={200} defaultValue={email} /></div></div>
+    <div><label htmlFor="c-topic" className="label !text-sm">What is it about?</label><select id="c-topic" name="topic" className="field" defaultValue={topic in TOPICS ? topic : 'help'}>{Object.entries(TOPICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+    <div><label htmlFor="c-body" className="label !text-sm">Your message</label><textarea id="c-body" name="body" className="field" rows={7} required minLength={10} maxLength={5000} aria-describedby="c-hint" /><p id="c-hint" className="mt-1.5 text-sm text-muted">Never send a password or a key.</p></div>
+    <div aria-hidden className="absolute -left-[9999px]"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+    {bad && <p role="alert" className="text-bad">{bad}</p>}<button className="btn btn-dark !h-11 justify-self-start !px-5 !text-[15px]" disabled={busy}>{busy ? 'Sending' : 'Send message'}</button></form>;
+}

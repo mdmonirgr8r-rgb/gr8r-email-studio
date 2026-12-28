@@ -69,7 +69,7 @@ export async function getLicense(t: Db['q'], user: string, template: string, ver
 /** A free one starts at once. A paid one goes to the checkout of the provider, which this site may not have yet. */
 export async function take(u: User, id: string, back: string): Promise<{ url?: string }> {
   await refuseSample(u.id); const o = await offer(id, u); if (o.has || o.mine) return {}; if (!o.price) { await tx((t) => getLicense(t, u.id, id, o.versionId, o.license, null)); return {}; } const p = provider(); if (!p) throw new HttpError(503, 'Payments are not open yet, so paid templates cannot be bought.', 'payments');
-  const [r] = await q<{ id: string }>('insert into orders (user_id, template_id, price, share, provider) values ($1,$2,$3,$4,$5) returning id', [u.id, id, o.price, shareOf(o.price), p.name]), c = await p.checkout({ order: r.id, title: o.name, price: o.price, currency: 'usd', email: u.email, back }); await q('update orders set provider_ref = $2 where id = $1', [r.id, c.ref]); return { url: c.url };
+  const [r] = await q<{ id: string }>('insert into orders (user_id, template_id, price, share, provider) values ($1,$2,$3,$4,$5) returning id', [u.id, id, o.price, shareOf(o.price, (await site()).share), p.name]), c = await p.checkout({ order: r.id, title: o.name, price: o.price, currency: 'usd', email: u.email, back }); await q('update orders set provider_ref = $2 where id = $1', [r.id, c.ref]); return { url: c.url };
 }
 /** A new email from a template. The ids of the sections stay, so a later version can be compared with it. */
 export async function useTemplate(u: User, id: string, o: { ai?: boolean; name?: string } = {}): Promise<DesignRow> {

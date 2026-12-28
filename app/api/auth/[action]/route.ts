@@ -1,30 +1,56 @@
 import { z } from 'zod';
-import { body, HttpError, ip, json, limit, route } from '@/lib/server/http';
+import { appUrl, body, HttpError, ip, json, limit, route } from '@/lib/server/http';
 import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword, publicUser, putDemo, requireReal, realUser, startGuest, startSession, userCols, type User } from '@/lib/server/auth';
 import { site } from '@/lib/server/site';
 import { NO_STORAGE, q, storageMode } from '@/lib/server/db';
 import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/testing';
+import { canVerify } from '@/lib/server/mail';
+import { shared } from '@/lib/server/rate';
+import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
+import { legalVersion } from '@/lib/server/content';
 type C = { params: Promise<{ action: string }> };
-const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(8, 'Use at least 8 characters').max(200), name = z.string().trim().min(1, 'Enter your name').max(80);
-export const GET = route<C>(async (_r, { params }) => { if ((await params).action !== 'me') throw new HttpError(404, 'Not found.'); const u = await currentUser(); return json({ user: u && publicUser(u) }); });
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(8, 'Use at least 8 characters').max(200), code = z.string().trim().regex(/^\d{6}$/, 'The code has six digits'), id = z.uuid(), name = z.string().trim().min(1, 'Enter your name').max(80);
+/** Proof that the person at the screen owns the account, before something that cannot be undone. */
+const proof = z.object({ password: z.string().max(200).optional(), id: id.optional(), code: code.optional(), typed: z.string().max(200).optional() });
+async function prove(u: User, b: z.infer<typeof proof>) {
+  const [r] = await q<{ pass: string | null }>('select pass from users where id = $1', [u.id]); await shared(`prove:${u.id}`, 10, 900);
+  if (r.pass) { if (!b.password || !(await checkPassword(b.password, r.pass))) throw new HttpError(403, 'Your password is incorrect.', 'credentials'); return; }
+  if (canVerify()) { if (!b.id || !b.code) throw new HttpError(403, 'Enter the code that we sent you.', 'code'); await useCode(b.id, b.code, 'confirm', u.id); return; }
+  if (b.typed?.trim().toLowerCase() !== u.email) throw new HttpError(403, 'Type your email address to confirm.', 'typed');
+}
+export const GET = route<C>(async (req, { params }) => {
+  switch ((await params).action) {
+    case 'me': { const u = await currentUser(); return json({ user: u && publicUser(u) }); }
+    case 'first': { const f = await firstOf(); return json({ first: f && { email: f.email, name: f.name, next: f.next } }); }
+    case 'google': { await shared(`google:${ip(req)}`, 30, 3600); return Response.redirect(await googleStart(req, new URL(req.url).searchParams.get('next') ?? ''), 303); }
+    /* Back from Google. A mistake is explained on the page, because nobody sees the answer of this address. */
+    case 'google-callback': { const home = appUrl(req); try { const r = await googleBack(req); return Response.redirect(r.first ? `${home}/signin/name` : `${home}${r.next || '/app'}`, 303); } catch (e) { return Response.redirect(`${home}/signin?why=${encodeURIComponent(e instanceof HttpError ? e.code : 'provider')}`, 303); } }
+  }
+  throw new HttpError(404, 'Not found.');
+});
 export const POST = route<C>(async (req, { params }) => {
   switch ((await params).action) {
+    case 'code': { const b = await body(req, z.object({ email, next: z.string().max(600).optional() })); if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); return json(await sendSignIn(req, { email: b.email, next: b.next })); }
+    case 'enter': { const b = await body(req, z.object({ id, code })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useCode(b.id, b.code); return json(await arrive({ email: r.email, next: r.next })); }
+    case 'link': { const b = await body(req, z.object({ token: z.string().min(20).max(100) })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useLink(b.token); return json(await arrive({ email: r.email, next: r.next })); }
+    case 'finish': { const b = await body(req, z.object({ name, consent: z.literal(true, 'Agree to the Terms and the Privacy policy to go on') })); return json(await finish(b.name, await legalVersion()), { status: 201 }); }
+    /* The way in while neither codes nor Google are connected. It closes by itself as soon as one of them is. */
     case 'register': {
-      limit(`reg:${ip(req)}`, 10, 3600e3);
+      limit(`reg:${ip(req)}`, 10, 3600e3); if (!ways().password && process.env.GR8R_QA !== '1') throw new HttpError(403, 'New accounts start with your email address. No password is needed.', 'passwordless');
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
-      if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
+      if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name, consent: z.literal(true).optional() })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
       const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
-      if (!u) throw new HttpError(409, 'That email already has an account. Sign in instead.', 'exists');
-      await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
+      if (!u) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
+      if (b.consent) await q('update users set consented_at = now(), consent_version = $2 where id = $1', [u.id, await legalVersion()]); await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
     }
     case 'login': {
       const b = await body(req, z.object({ email, password: z.string().max(200) }));
       limit(`login:${ip(req)}:${b.email}`, 8, 600e3);
       const demo = demoAccount(); // Made on its first sign in, so nothing has to open the database from outside.
       if (demo && b.email === demo.email && isDemoPassword(b.password)) await putDemo();
-      const [u] = await q<User & { pass: string }>(`select ${userCols()},pass from users where email = $1`, [b.email]);
+      const [u] = await q<User & { pass: string | null }>(`select ${userCols()},pass from users where email = $1`, [b.email]);
       // Hash either way so response time does not reveal which emails exist.
-      const ok = u ? await checkPassword(b.password, u.pass) : (await hashPassword(b.password), false);
+      const ok = u?.pass ? await checkPassword(b.password, u.pass) : (await hashPassword(b.password), false);
       if (!ok) throw new HttpError(401, 'Email or password is incorrect.', 'credentials');
       if (u.suspended_at) throw new HttpError(403, 'This account is suspended. Write to support to find out why.', 'suspended');
       if (blocked(u)) throw new HttpError(403, 'This password was made for testing. Change it in the test environment before you use the account here.', 'temporary');
@@ -33,6 +59,14 @@ export const POST = route<C>(async (req, { params }) => {
     /* Everything open, without an email or a password. Only a test server answers. */
     case 'demo': { if (!testStage()) throw new HttpError(404, 'Not found.'); limit(`demo:${ip(req)}`, 30, 3600e3); const now = await realUser(); return json({ user: publicUser(now?.plan === 'pro' ? now : await startGuest()) }); }
     case 'logout': await endSession(); return json({ ok: true });
+    /* Every device, this one too. */
+    case 'logout-all': { const u = await requireReal(); await q('delete from sessions where user_id = $1', [u.id]); await endSession(); return json({ ok: true }); }
+    /* A code to the own address, before a change that cannot be undone. */
+    case 'confirm-code': { const u = await requireReal(); return json(await sendSignIn(req, { email: u.email, purpose: 'confirm', user: u.id })); }
+    case 'address': { const u = await requireReal(), b = await body(req, z.object({ email })); if (b.email === u.email) throw new HttpError(400, 'That is already your address.', 'invalid'); if (b.email.endsWith('.gr8r.invalid') || u.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'This account keeps its address.', 'invalid'); return json(await sendSignIn(req, { email: b.email, purpose: 'address', user: u.id })); }
+    case 'address-confirm': { const u = await requireReal(), b = await body(req, z.object({ id, code })), r = await useCode(b.id, b.code, 'address', u.id); await moveAddress(u, r.email); return json({ user: publicUser((await realUser())!) }); }
+    /* A small square picture, made in the browser. */
+    case 'picture': { const u = await requireReal(), b = await body(req, z.object({ picture: z.string().max(60_000, 'Use a smaller picture').regex(/^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/, 'Use a PNG, JPG or WebP picture').nullable() })); await q('update users set avatar = $2 where id = $1', [u.id, b.picture]); return json({ user: publicUser((await realUser())!) }); }
     case 'profile': { const u = await requireReal(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
     /* Marks the signed in account as the owner's test account. Only a server on this computer answers. */
     case 'test-pro': {
@@ -41,14 +75,12 @@ export const POST = route<C>(async (req, { params }) => {
       await q(b.on ? 'insert into test_access (user_id) values ($1) on conflict do nothing' : 'delete from test_access where user_id = $1', [u.id]); return json({ user: publicUser((await realUser())!) });
     }
     case 'password': {
-      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3);
-      const b = await body(req, z.object({ current: z.string().max(200), password })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
-      if (!(await checkPassword(b.current, r.pass))) throw new HttpError(403, 'Your current password is incorrect.', 'credentials');
+      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ current: z.string().max(200).optional(), password, id: id.optional(), code: code.optional(), typed: z.string().max(200).optional() }));
+      try { await prove(u, { password: b.current, id: b.id, code: b.code, typed: b.typed }); } catch (e) { if (e instanceof HttpError && e.code === 'credentials') throw new HttpError(403, 'Your current password is incorrect.', 'credentials'); throw e; }
       await q('update users set pass = $2, temp_pass = false where id = $1', [u.id, await hashPassword(b.password)]); await q('delete from sessions where user_id = $1', [u.id]); await startSession(u.id); return json({ ok: true });
     }
     case 'delete': {
-      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ password: z.string().max(200) })), [r] = await q<{ pass: string }>('select pass from users where id = $1', [u.id]);
-      if (!(await checkPassword(b.password, r.pass))) throw new HttpError(403, 'Your password is incorrect.', 'credentials');
+      const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); await prove(u, await body(req, proof));
       if (u.plan === 'pro' && u.stripe_customer) throw new HttpError(409, 'Cancel your subscription first, then delete the account.', 'subscribed');
       const [t] = await q<{ name: string }>('select name from teams where owner_id = $1 limit 1', [u.id]); if (t) throw new HttpError(409, `You own the team “${t.name}”. Hand it over or delete it first.`, 'team');
       await endSession(); await q('delete from users where id = $1', [u.id]); return json({ ok: true });

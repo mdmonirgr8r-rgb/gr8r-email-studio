@@ -15,6 +15,12 @@ const post = async (to: string, m: { subject: string; html: string; text: string
 /** A short message with one link, for invitations and mentions. */
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), P = 'font:16px/1.5 Helvetica,Arial,sans-serif';
 export const postNote = (to: string, subject: string, text: string, link: string, label: string) => post(to, { subject: subject.replace(/[\r\n]+/g, ' '), text: `${text}\n\n${label}: ${link}`, html: `${text.split('\n\n').map((p) => `<p style="${P}">${esc(p)}</p>`).join('')}<p style="${P}"><a href="${esc(link)}">${esc(label)}</a></p>` });
+/** The code and the link for signing in. */
+export async function postSignIn(to: string, m: { code: string; what: string; minutes: number; link: string }) {
+  const lead = `Enter this code to ${m.what}:`, rest = `It works once, for ${m.minutes} minutes.`, not = 'If you did not ask for this, you can ignore this email. Nobody gets in without the code.';
+  const html = `<div style="max-width:480px;margin:0 auto;padding:32px 24px"><p style="${P}">${lead}</p><p style="font:700 36px/1.2 Menlo,Consolas,monospace;letter-spacing:6px;margin:24px 0">${m.code}</p><p style="${P}">${rest}</p>${m.link ? `<p style="${P}"><a href="${esc(m.link)}" style="color:#d92d06">Or sign in with this link</a></p>` : ''}<p style="${P};color:#696a70">${not}</p></div>`;
+  try { await post(to, { subject: `${m.code} is your Gr8r Email Studio code`, text: `${lead}\n\n${m.code}\n\n${rest}${m.link ? `\n\nOr sign in with this link: ${m.link}` : ''}\n\n${not}`, html }); } catch (e) { console.error('[gr8r-mail]', (e as Error).message); throw new HttpError(502, 'The code could not be sent. Try again in a minute.', 'provider'); }
+}
 const sha = (id: string, c: string) => createHash('sha256').update(`${id}:${c}`).digest('hex');
 export const isVerified = async (id: string) => !!(await q<{ v: string | null }>('select verified_at as v from users where id = $1', [id]))[0]?.v;
 export async function sendCode(u: { id: string; email: string }) {

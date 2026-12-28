@@ -16,3 +16,8 @@ export const TEMPLATE_META: TemplateMeta[] = [
   M('event-registration', 'Event Registration', 9, 0, 'Text', '#f3efe6', 'A ticket with a tear line and a barcode.', 'ticket festival orange'), M('webinar-invitation', 'Webinar Invitation', 9, 1, 'Image', '#120b38', 'Flowing ribbons, a program and two speakers.', 'webinar dark talk online'), M('event-reminder', 'Event Reminder', 9, 0, 'Text', '#0b5d57', 'The start time, impossible to miss.', 'reminder time green'), M('community-update', 'Community Update', 9, 1, 'Image', '#f6efe2', 'A quilt of tiles and what each one stands for.', 'community mosaic numbers'), M('thank-you', 'Thank You Email', 9, 1, 'Image', '#ffcdd9', 'Two words, five balloons and a signature.', 'pink gratitude letter'),
 ];
 export const preview = (id: string, phone = false) => `/email/previews/${id}${phone ? '-m' : ''}.webp`;
+/** What staff changed about a template: its plan and its category. The design itself is never touched. */
+export type TemplateChanges = Record<string, { pro?: boolean; category?: Category }>;
+const PLAIN = new Map(TEMPLATE_META.map((t) => [t.id, { pro: t.pro, category: t.category }]));
+/** Puts those changes in place, on the server and in the browser, so every list and every lock reads the same thing. */
+export function applyShelf(c: TemplateChanges = {}) { for (const t of TEMPLATE_META) Object.assign(t, PLAIN.get(t.id), c[t.id]); }

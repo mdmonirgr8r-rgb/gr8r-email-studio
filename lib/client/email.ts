@@ -153,6 +153,12 @@ export function openSoon(o: Parameters<typeof create>[0], look: { name?: string;
   const made = (async () => { if (o.template) usedTemplate(o.template); if (app.get().user) return (await api<{ design: Design }>('email/designs', 'POST', o)).design; const id = await create({ ...o }); const d = drafts().find((x) => x.id === id); if (!d) throw new Error('This browser is blocking storage. Sign in to start an email.'); return d; })();
   made.catch(() => { /* the editor says it */ }); opening.now = { made, name: look.name ?? o.name ?? 'Untitled email', picture: look.picture, bg: look.bg };
 }
+/** True for a moment after the open draft moved into the account, so the editor keeps it on the screen. */
+export const carried = { now: false };
+/** Signing in while an email is open: it becomes an email of the account and stays where it is. */
+export async function carryOver() { const s = ed.get(); if (!s.design || !s.doc || !location.pathname.startsWith('/editor/') || (!s.design.local && !s.design.fresh)) return; const was = s.design.id; if (s.design.fresh && !s.doc.sections.length) return; await saveAsNew(); dropDraft(was); carried.now = true; }
+/** One draft of this browser becomes an email of the account. */
+export async function moveDraft(d: Design): Promise<Design> { const { design } = await api<{ design: Design }>('email/designs', 'POST', { name: d.name, doc: d.doc, from: d.templateId ?? undefined, collection: d.collection || undefined }); dropDraft(d.id); return { ...design, doc: design.doc ?? d.doc }; }
 /** Moves browser drafts into the account after signing in. */
 export async function claimDrafts() { const l = drafts(); let n = 0; for (const d of l) { try { await api('email/designs', 'POST', { name: d.name, doc: d.doc, from: d.templateId ?? undefined, collection: d.collection || undefined }); dropDraft(d.id); n++; } catch { break; } } if (n) toast(`${n === 1 ? '1 draft' : `${n} drafts`} moved to your account`); return n; }
 
