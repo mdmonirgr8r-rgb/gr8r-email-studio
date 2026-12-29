@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
+import { q } from './db';
 import { HttpError } from './http';
 /**
  * Where uploaded images are kept. S3 or anything that speaks its language (R2, Spaces, MinIO), Vercel Blob, or the database.
@@ -33,3 +34,8 @@ export async function getFile(f: Stored): Promise<Uint8Array | null> {
   if (r.status === 404) return null; if (!r.ok) throw broke('get', r.status); return new Uint8Array(await r.arrayBuffer());
 }
 export async function dropFile(f: Pick<Stored, 'store' | 'key' | 'url'>) { if (f.store === 's3') { const r = await s3('DELETE', f.key!).catch((x) => { throw broke('delete', x); }); if (!r.ok && r.status !== 404) throw broke('delete', r.status); } if (f.store === 'blob') { const { del } = await import('@vercel/blob'); await del(f.url!).catch((x) => { throw broke('delete', x); }); } }
+/** Deletes accounts and the files of their pictures. The rows go with the account by themselves, but a file in S3 or Blob would stay behind. A store that fails does not bring the account back: the name of the file is logged. */
+export async function withFiles(user: string, gone: () => Promise<unknown>) {
+  const l = await q<Stored>(`select a.store, a.key, a.url from email_assets a join users u on u.id = a.user_id where (u.id = $1 or u.sample_of = $1) and a.store <> 'db'`, [user]); await gone();
+  await Promise.all(l.map((f) => dropFile(f).catch(() => console.error('[gr8r-files]', 'left behind', f.key ?? f.url))));
+}

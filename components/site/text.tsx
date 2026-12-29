@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 /** Simple Markdown for help, posts and legal texts: ## headings, lists, **bold** and [links](address). It makes elements and never HTML, so no text can bring a script with it. */
 const ok = (h: string) => /^(\/(?!\/)|#|https:\/\/|mailto:)/.test(h);
 export function inline(t: string): ReactNode[] {
-  return t.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((p, i) => { const b = /^\*\*([^*]+)\*\*$/.exec(p), a = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p); if (b) return <strong key={i}>{b[1]}</strong>; if (a && ok(a[2])) return a[2].startsWith('/') ? <Link key={i} href={a[2]}>{a[1]}</Link> : <a key={i} href={a[2]} rel="noopener">{a[1]}</a>; return <Fragment key={i}>{a ? a[1] : p}</Fragment>; });
+  return t.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\)|\[OWNER TO DECIDE[^\]]*\])/g).map((p, i) => { if (p.startsWith('[OWNER TO DECIDE')) return <mark key={i}>{p}</mark>; const b = /^\*\*([^*]+)\*\*$/.exec(p), a = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p); if (b) return <strong key={i}>{b[1]}</strong>; if (a && ok(a[2])) return a[2].startsWith('/') ? <Link key={i} href={a[2]}>{a[1]}</Link> : <a key={i} href={a[2]} rel="noopener">{a[1]}</a>; return <Fragment key={i}>{a ? a[1] : p}</Fragment>; });
 }
 export function Prose({ text, className = '' }: { text: string; className?: string }) {
   const out: ReactNode[] = [], blocks = text.replace(/\r/g, '').split(/\n{2,}/);

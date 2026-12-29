@@ -10,7 +10,7 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | `CREDENTIALS_KEY` | Its own | Its own | Seals the keys people save. `openssl rand -base64 32`. If it is lost, everyone connects again |
 | `BLOB_STORE_ID` (set by Vercel when a Blob store is connected), `BLOB_READ_WRITE_TOKEN` or `S3_*` | Its own | Its own | Uploaded images. Without either they are kept in the database |
 | `CRON_SECRET` | | Yes | Lets Vercel start the daily job. `openssl rand -hex 32` |
-| `APP_URL` | | Yes | Public address. Images in sent emails use it |
+| `APP_URL` | | Yes | The main address, such as `https://studio.example.com`. Links, sent emails, the sitemap and search engines use it, and the pages of every other production address lead there with a 308. The API, pictures, webhooks and links in sent emails answer on every address. Without it, `https://gr8r-email-studio.vercel.app` is the main address. It is read while building, so deploy again after a change |
 | `MAIL_PROVIDER`, `MAIL_KEY`, `MAIL_FROM` | Optional | Optional | Test emails to the own address, and address confirmation. With Resend only the key and a sender on a verified domain are needed |
 | `SEND_PROVIDER`, `SEND_KEY` | Optional | Optional | Our own sending, to the audience of a workspace. `resend` is the only service so far. The key needs full access, because it also adds domains. Without it, campaigns go out through connected platforms as before. |
 | `SEND_WEBHOOK_SECRET` | Optional | Optional | The signing secret of the webhook at Resend, `whsec_...`. Point the webhook to `/api/webhooks/send` with the events delivered, bounced, complained, failed and suppressed. Without it, bounces and spam marks are not counted. |
@@ -24,6 +24,10 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 | `GR8R_STAGE`, `DEMO_PRO_EMAIL`, `DEMO_PRO_PASSWORD` | Optional | Never | Pro for testing |
 
 `.env.example` explains each one. After a change, deploy again.
+
+## Legal texts
+
+`/terms`, `/privacy`, `/refunds` and `/cookies` show a first draft from `lib/site/legal-drafts.ts`, with the words "Draft, not in force yet". A super admin edits each one at `/admin/website`, Legal. A text can only be made final when no place marked OWNER TO DECIDE is left, and nothing is sold before Terms, Privacy and Refunds are final. When the software starts to keep something new, or uses another service, change the drafts too.
 
 ## Demo without an account
 
