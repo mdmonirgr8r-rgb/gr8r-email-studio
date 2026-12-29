@@ -7,10 +7,10 @@ import { AccountLinks, MobileMenu } from './menu';
 export const SITE_MENU = [['/features', 'Features'], ['/templates', 'Templates'], ['/pricing', 'Pricing'], ['/help', 'Help']] as const;
 export const wrap = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8';
 export function SiteHeader() {
-  return <header className="sticky top-0 z-40 border-b border-line bg-canvas"><div className={`${wrap} flex h-16 items-center gap-8`}>
-    <Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="flex shrink-0 items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-semibold tracking-[-0.02em]">Gr8r Email Studio</span></Link>
+  return <header className="sticky top-0 z-40 border-b border-line bg-canvas"><div className={`${wrap} flex h-16 items-center gap-3 sm:gap-8`}>
+    <Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="flex shrink-0 items-center gap-2.5 rounded-md"><Logo size={28} />{/* On a small phone the name stands on two lines, so the buttons beside it keep their size. */}<span className="text-base font-semibold tracking-[-0.02em] max-[399px]:text-sm max-[399px]:leading-4"><span className="max-[399px]:block">Gr8r</span> <span className="max-[399px]:block">Email Studio</span></span></Link>
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">{SITE_MENU.map(([h, l]) => <Link key={h} href={h} className="rounded-md px-3 py-2 text-[15px] text-soft hover:bg-subtle hover:text-ink">{l}</Link>)}</nav>
-    <div className="ml-auto flex items-center gap-2"><AccountLinks /><MobileMenu links={SITE_MENU} /></div></div></header>;
+    <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"><AccountLinks /><MobileMenu links={SITE_MENU} /></div></div></header>;
 }
 /** Everything about selling templates waits for the switch of the marketplace. */
 const cols = (market: boolean): [string, [string, string][]][] => [
