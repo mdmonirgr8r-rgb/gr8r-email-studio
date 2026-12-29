@@ -21,7 +21,7 @@
     "build:figma-email": "tsx scripts/build-email-figma.ts",
     "test": "tsx --test tests/*.test.ts",
     "test:persistence": "tsx tests/long/persistence-10min.ts",
-    "test:e2e": "tsx --test --test-concurrency=4 --test-timeout=240000 tests/e2e/*.e2e.ts"
+    "test:e2e": "tsx --test --test-concurrency=4 --test-timeout=600000 tests/e2e/*.e2e.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

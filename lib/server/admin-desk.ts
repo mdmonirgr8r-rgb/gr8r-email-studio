@@ -5,11 +5,12 @@ import { htmlSample } from '@/lib/email/export';
 import { COUNTS, EMAIL_LIMITS, type Count, type LimitChanges } from '@/lib/plans';
 import { FAQ, HELP, HOME, TOPICS } from '@/lib/site/content';
 import { LEGAL, LEGAL_IDS, NEEDED_TO_SELL } from '@/lib/site/legal';
+import { DRAFTS, OPEN } from '@/lib/site/legal-drafts';
 import { audit, change, type Admin } from './admin';
 import { content, forgetContent } from './content';
 import { q, tx } from './db';
 import { parse } from './email';
-import { fileStore } from './files';
+import { fileStore, withFiles } from './files';
 import { HttpError } from './http';
 import { canVerify } from './mail';
 import { canSeal } from './secrets';
@@ -48,7 +49,7 @@ export async function person(id: string) {
 export async function deletePerson(a: Admin, b: { id: string; email: string; why: string }) {
   const [u] = await q<{ email: string; plan: string; stripe_customer: string | null; role: string | null; team: string | null }>(`select u.email, u.plan, u.stripe_customer, (select role from admins where user_id = u.id) as role, (select name from teams where owner_id = u.id limit 1) as team from users u where u.id = $1 and ${REAL}`, [b.id]); if (!u) throw no(); if (u.email !== b.email) throw new HttpError(400, 'Type the address of this account to delete it.', 'invalid');
   if (u.role) throw new HttpError(409, 'Take the admin role away first.', 'admin'); if (u.plan === 'pro' && u.stripe_customer) throw new HttpError(409, 'End the subscription first.', 'subscribed'); if (u.team) throw new HttpError(409, `This person owns the team “${u.team}”. It has to be handed over first.`, 'team');
-  await change(a, 'person.deleted', u.email, { why: b.why }, (t) => t('delete from users where id = $1', [b.id])); return { ok: true };
+  await withFiles(b.id, () => change(a, 'person.deleted', u.email, { why: b.why }, (t) => t('delete from users where id = $1', [b.id]))); return { ok: true };
 }
 /* Support */
 export async function tickets(o: { state: string; text: string; page: number }) {
@@ -72,9 +73,9 @@ export async function sharedLook(id: string, origin: string, dark: boolean) { co
 const line = (max: number) => z.string().trim().max(max), TEXTS: Record<string, z.ZodType> = {
   home: z.object({ title: line(90).min(5, 'Write the headline'), lead: line(300).min(10, 'Write the sentence under it') }), faq: z.array(z.tuple([line(160).min(5, 'Write the question'), line(900).min(5, 'Write the answer')])).max(20), support: z.union([z.literal(''), z.email('This address is not valid').trim().toLowerCase()]),
   help: z.array(z.object({ slug: z.string().regex(/^[a-z0-9-]{3,60}$/, 'The address uses small letters, digits and dashes'), topic: z.enum(TOPICS), title: line(120).min(3, 'Give it a title'), body: z.string().trim().min(10, 'Write the article').max(20000) })).max(100),
-  ...Object.fromEntries(LEGAL_IDS.map((k) => [`legal.${k}`, z.object({ body: z.string().trim().max(60000), final: z.boolean(), date: z.string().regex(/^\d{4}-\d\d-\d\d$/) }).refine((v) => !v.final || v.body.length > 300, 'A final text needs its words first')])),
+  ...Object.fromEntries(LEGAL_IDS.map((k) => [`legal.${k}`, z.object({ body: z.string().trim().max(60000), final: z.boolean(), date: z.string().regex(/^\d{4}-\d\d-\d\d$/) }).refine((v) => !v.final || v.body.length > 300, 'A final text needs its words first').refine((v) => !v.final || !v.body.includes(OPEN), 'Decide every place marked OWNER TO DECIDE first')])),
 };
-export async function contentNow() { const c = await content(); return { home: c.home, faq: c.faq, support: c.support, help: c.help, legal: LEGAL_IDS.map((id) => ({ id, name: LEGAL[id].title, heads: LEGAL[id].heads, needed: NEEDED_TO_SELL.includes(id), ...(c.legal[id] ?? { body: '', final: false, date: '' }) })), usual: { home: HOME, faq: FAQ, help: HELP.map((h) => h.slug) }, posts: await q(`select id, kind, slug, title, summary, body, live_at as "liveAt", updated_at as "updatedAt" from site_posts order by kind, coalesce(live_at, created_at) desc limit 300`) }; }
+export async function contentNow() { const c = await content(); return { home: c.home, faq: c.faq, support: c.support, help: c.help, legal: LEGAL_IDS.map((id) => ({ id, name: LEGAL[id].title, heads: LEGAL[id].heads, needed: NEEDED_TO_SELL.includes(id), draft: DRAFTS[id] ?? '', ...(c.legal[id] ?? { body: '', final: false, date: '' }) })), usual: { home: HOME, faq: FAQ, help: HELP.map((h) => h.slug) }, posts: await q(`select id, kind, slug, title, summary, body, live_at as "liveAt", updated_at as "updatedAt" from site_posts order by kind, coalesce(live_at, created_at) desc limit 300`) }; }
 export async function saveText(a: Admin, b: { key: string; value?: unknown }) {
   const s = TEXTS[b.key]; if (!s) throw no(); if (b.key.startsWith('legal.') && !['super'].includes(a.role)) throw new HttpError(403, 'Only a super admin changes legal texts.', 'role'); const [was] = await q<{ value: unknown }>('select value from site_settings where key = $1', [`content.${b.key}`]);
   if (b.value === null) await change(a, 'text.reset', b.key, { before: short(was?.value) }, (t) => t('delete from site_settings where key = $1', [`content.${b.key}`]));

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fakes } from '../fakes';
 import { setup } from './browser';
-import { client, newUser } from './helpers';
+import { client, newUser, serve } from './helpers';
 import { hasPg, postgres } from '../pg';
 type P = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let f: Awaited<ReturnType<typeof fakes>>, pg: Awaited<ReturnType<typeof postgres>>; const x = setup(async () => { f = await fakes(); pg = await postgres(); return { ...f.env, DATABASE_URL: await pg.create('app'), GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsecret', GOOGLE_AUTH_URL: `${f.at}/google/auth`, GOOGLE_TOKEN_URL: `${f.at}/google/token` }; }); after(async () => { await f?.stop(); pg?.stop(); }); const sql = (t: string): Promise<P[]> => pg.sql('app', t), skip = !hasPg();
@@ -27,6 +27,15 @@ test('a code works once, not after ten minutes, and not after five wrong tries',
 test('nobody can find out whether an address has an account', { skip }, async () => {
   const u = await newUser(x.base), c = client(x.base), a = await c('auth/code', 'POST', { email: u.email }, from()), b = await c('auth/code', 'POST', { email: mail() }, from()); assert.equal(a.status, b.status); assert.deepEqual(Object.keys(a.data), Object.keys(b.data)); const l = await c('auth/login', 'POST', { email: u.email, password: 'nope nope' }, from()), m = await c('auth/login', 'POST', { email: mail(), password: 'nope nope' }, from()); assert.deepEqual([l.status, l.data.error], [m.status, m.data.error]);
   const to = mail(), r = []; for (let i = 0; i < 8; i++) r.push((await c('auth/code', 'POST', { email: to }, from())).status); assert.deepEqual(r.slice(0, 6), Array(6).fill(200)); assert.equal(r[7], 429, 'one address cannot be flooded');
+});
+test('with codes on, nobody signs up with a password, and an address with an account gets the same answer as any other', { skip }, async () => {
+  /* The other server keeps the door open for the tests. This one is set up like a deployment, on the same database. */
+  const u = await newUser(x.base), s = await serve({ ...f.env, DATABASE_URL: pg.url('app'), GR8R_QA: '' }); try {
+    const c = client(s.base), up = (email: string) => c('auth/register', 'POST', { email, password: 'correct horse', name: 'Eve', consent: true }, from()), fresh = mail(), a = await up(u.email), b = await up(fresh), look = (r: P) => [r.status, r.data, r.headers.getSetCookie()];
+    assert.equal(a.status, 403); assert.equal(a.data.code, 'passwordless'); assert.deepEqual(look(a), look(b)); assert.equal((await sql(`select 1 from users where email = '${fresh}'`)).length, 0);
+    const r = await c('auth/login', 'POST', { email: u.email, password: 'correct horse' }, from()); assert.equal(r.status, 200, 'who has a password still gets in with it'); assert.equal(r.data.user.id, u.id);
+  } finally { await s.stop(); }
+  const p: P = await x.page(); for (const at of ['/signin', '/signup']) { await p.goto(at); await p.getByRole('button', { name: 'Use my password' }).click(); await p.getByLabel('Password', { exact: true }).waitFor(); assert.equal(await p.getByRole('button', { name: /Create/ }).count(), 0, at); } await p.getByLabel('Email', { exact: true }).fill(u.email); await p.getByLabel('Password', { exact: true }).fill('correct horse'); await p.getByRole('button', { name: 'Sign in', exact: true }).click(); await p.waitForURL(/\/app$/); await p.context().close();
 });
 test('the link in the email needs one click, so a scanner cannot use it up', { skip }, async () => {
   const u = await newUser(x.base), c = client(x.base); await c('auth/code', 'POST', { email: u.email, next: '/emails' }, from()); const { link } = last(u.email), look = await fetch(link); assert.equal(look.status, 200); assert.equal(look.headers.getSetCookie().length, 0); const p: P = await x.page(); await p.goto(link.slice(x.base.length)); await shot(p, 'link'); await p.getByRole('button', { name: 'Sign in' }).click(); await p.waitForURL(/\/emails$/); await p.goto(link.slice(x.base.length)); await p.getByRole('heading', { name: 'This link was already used' }).waitFor(); await p.context().close();
