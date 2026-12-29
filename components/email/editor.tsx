@@ -73,7 +73,7 @@ function OpeningFrame({ o }: { o: Opening }) { const bar = 'rounded bg-subtle'; 
 const show = (v: 'd' | 'm' | 'both') => { if (v === 'both') { ui.set({ dual: true }); if (ed.get().view === 't') setView('d'); } else { ui.set({ dual: false }); setView(v); } };
 /** After a click on a tool the keys belong to the canvas again, so H or an arrow works at once. With the keyboard the focus stays where it is. */
 function useBack() {
-  useEffect(() => { const f = (e: MouseEvent) => { const b = (e.target as Element | null)?.closest?.('.em-bar button, .em-dock button, header [data-back]'); if (!b || !e.detail || b.getAttribute('aria-haspopup')) return; requestAnimationFrame(() => { const a = document.activeElement; if (a === b || a === document.body || !a) document.getElementById('em-scroll')?.focus({ preventScroll: true }); }); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
+  useEffect(() => { /* The path is fixed when the click starts. The target is not: a button that swaps its icon has already dropped the one that was clicked. */ const f = (e: MouseEvent) => { const b = e.composedPath().find((n): n is Element => n instanceof Element && n.matches('.em-bar button, .em-dock button, header [data-back]')); if (!b || !e.detail || b.getAttribute('aria-haspopup')) return; requestAnimationFrame(() => { const a = document.activeElement; if (a === b || a === document.body || !a) document.getElementById('em-scroll')?.focus({ preventScroll: true }); }); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
 }
 function useKeys(open: (d: Dialog) => void) {
   useEffect(() => {
