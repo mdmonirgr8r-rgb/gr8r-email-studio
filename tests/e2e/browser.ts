@@ -17,3 +17,5 @@ export const file = async (p: any, act: () => Promise<unknown>) => { const [d] =
 export const text = (u: Uint8Array) => new TextDecoder().decode(u);
 /** Width and height from a PNG header. */
 export const png = (u: Uint8Array) => { const v = new DataView(u.buffer, u.byteOffset); return u[1] === 80 && u[2] === 78 ? [v.getUint32(16), v.getUint32(20)] : null; };
+/** Asks again until it is true. A busy machine may take longer than any fixed number of milliseconds, and the last answer is the one that counts. */
+export async function soon(check: () => Promise<void>, ms = 10000) { for (const end = Date.now() + ms; ;) try { return await check(); } catch (e) { if (Date.now() > end) throw e; await new Promise((k) => setTimeout(k, 100)); } }
