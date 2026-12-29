@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* Tooltips stay on the screen, show their shortcut without a bracket, and name the icons of the closed menu. The keys of the canvas work right after a click on the dark mode button. A click on the picture of a template does what its button does.
+* No page scrolls sideways at 320, 360 and 375 px. Names on Home and in Assets use two lines. The filters of Emails stay on one line from 1280 px up. Sign in and the website keep the dark look that somebody chose in the app.
+* One main address. In production, pages on every other host lead to `APP_URL` with a 308. The API, pictures and links inside sent emails answer on every host. Without `APP_URL` the main address is gr8r-email-studio.vercel.app.
+* First drafts of the terms, the privacy policy, the refund policy and the cookie policy. They describe what the software does, mark every decision of the owner, and are not in force. A text with an open decision cannot be made final.
+* With codes by email or Google switched on, nobody can sign up with a password any more. People who have one still sign in with it. Deleting an account also deletes the files of its pictures, and the counters of tries are cleared every day.
+
 * A new email with AI appears section by section. A small model plans it, the sections are written at the same time, and each one is on the canvas as soon as it is ready. Stop keeps what is finished. One section can be written again without touching the rest. AI Studio takes pasted material and uses it for facts only.
 * Six more tools for AI apps (28 in all): search the marketplace, create from a template, run the checks, prepare a submission, and ask the person to submit a template or a new version. An app cannot submit by itself.
 * A marketplace for creators, under Templates. Creators join by invitation until "Open submissions" is switched on. A template goes through nine automatic checks, then a person approves it or sends it back with a reason. Its page shows it on a desktop, a phone, in dark mode and in the visitor's own brand, with license, version, changes and ratings from people who have it. A new version never changes an email that exists: its owner compares and takes all of it, some sections or nothing. Admins can go back to an older version. A retired template stays with the people who have it. Paid templates cannot be bought until a payment provider is chosen. Migration `0006_marketplace` only adds.
