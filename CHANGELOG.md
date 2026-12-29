@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+* A new public website, dark and drawn like a drawing board. The first screen warms up where the pointer goes. A glass shows the same email in Outlook or Gmail, a canvas leads through the product, and a wall shows the designs. The code on the page is part of a real export, and a test compares the two. Everything also works without WebGL, with the keyboard, and with less motion. Sign in, the 404 page and the share pictures have the same look. The app keeps its own light or dark look.
+* The first sentence for the assistant can be typed on the website. It stays in the tab and waits in AI Studio, also after signing in.
 * Tooltips stay on the screen, show their shortcut without a bracket, and name the icons of the closed menu. The keys of the canvas work right after a click on the dark mode button. A click on the picture of a template does what its button does.
-* No page scrolls sideways at 320, 360 and 375 px. Names on Home and in Assets use two lines. The filters of Emails stay on one line from 1280 px up. Sign in and the website keep the dark look that somebody chose in the app.
+* No page scrolls sideways at 320, 360 and 375 px. Names on Home and in Assets use two lines. The filters of Emails stay on one line from 1280 px up. The app keeps the look that somebody chose on the way over the website and back.
 * One main address. In production, pages on every other host lead to `APP_URL` with a 308. The API, pictures and links inside sent emails answer on every host. Without `APP_URL` the main address is gr8r-email-studio.vercel.app.
 * First drafts of the terms, the privacy policy, the refund policy and the cookie policy. They describe what the software does, mark every decision of the owner, and are not in force. A text with an open decision cannot be made final.
 * With codes by email or Google switched on, nobody can sign up with a password any more. People who have one still sign in with it. Deleting an account also deletes the files of its pictures, and the counters of tries are cleared every day.
