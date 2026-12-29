@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { blocked, entitle, publicUser, sha, startSession, userCols, type User } from './auth';
+import { blocked, entitle, hashPassword, publicUser, sha, startSession, userCols, type User } from './auth';
 import { q, tx } from './db';
 import { HttpError, ip } from './http';
 import { canVerify, postNote, postSignIn } from './mail';
@@ -8,6 +8,7 @@ import { shared } from './rate';
 import { site } from './site';
 import { demoAccount, GUESTS } from './testing';
 import { PUBLIC_URL } from './origin';
+import { passwordProblem } from '@/lib/password';
 /** Sign in without a password. A person proves an address with a code, a link or Google. Nobody outside learns whether the address has an account. */
 export const MINUTES = 10, TRIES = 5, FIRST = 'gr8r_email_first', GSTATE = 'gr8r_email_google';
 export const google = () => { const id = process.env.GOOGLE_CLIENT_ID, secret = process.env.GOOGLE_CLIENT_SECRET; return id && secret ? { id, secret, auth: process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth', token: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token' } : null; };
@@ -17,14 +18,15 @@ export const ways = () => { const code = canVerify(), g = !!google(); return { c
 export const safeNext = (v: unknown) => (typeof v === 'string' && /^\/(?![/\\])[^\s\\]*$/.test(v) && v.length < 600 ? v : '');
 const mark = (id: string, code: string) => createHash('sha256').update(`${id}:${code}`).digest('hex');
 type Row = { id: string; email: string; user_id: string | null; next: string; code_hash: string; purpose: string };
-const purposeText = { enter: 'sign in to Gr8r Email Studio', address: 'confirm your new address', confirm: 'confirm this change to your account' } as const;
+const purposeText = { enter: 'sign in to Gr8r Email Studio', address: 'confirm your new address', confirm: 'confirm this change to your account', reset: 'choose a new password' } as const;
+const linkOf = (req: Request, purpose: keyof typeof purposeText, t: string) => { const at = PUBLIC_URL || new URL(req.url).origin; return purpose === 'enter' ? { link: `${at}/signin/link?t=${t}` } : purpose === 'reset' ? { link: `${at}/reset?t=${t}`, label: 'Or choose it on this page' } : { link: '' }; };
 /** Makes a code, ends the older ones for the same address, and sends it. The answer is the same for every address. */
 export async function sendSignIn(req: Request, o: { email: string; next?: string; purpose?: keyof typeof purposeText; user?: string }): Promise<{ id: string }> {
   if (!canVerify()) throw new HttpError(503, 'Codes by email are not connected on this server yet.', 'not_configured'); const purpose = o.purpose ?? 'enter';
   await shared(`code-ip:${ip(req)}`, 30, 3600, 'Too many codes from this connection.'); await shared(`code:${o.email}`, 6, 1800, 'Too many codes for this address.');
   const code = String(randomInt(0, 1e6)).padStart(6, '0'), link = randomBytes(32).toString('base64url');
   const row = await tx(async (t) => { await t('update signin_codes set used_at = now() where email = $1 and purpose = $2 and used_at is null', [o.email, purpose]); await t(`delete from signin_codes where created_at < now() - interval '1 day'`); const [r] = await t<{ id: string }>(`insert into signin_codes (purpose, email, user_id, code_hash, link_hash, next, expires_at) values ($1,$2,$3,'',$4,$5, now() + make_interval(mins => $6)) returning id`, [purpose, o.email, o.user ?? null, sha(link), safeNext(o.next), MINUTES]); await t('update signin_codes set code_hash = $2 where id = $1', [r.id, mark(r.id, code)]); return r; });
-  await postSignIn(o.email, { code, what: purposeText[purpose], minutes: MINUTES, link: purpose === 'enter' ? `${PUBLIC_URL || new URL(req.url).origin}/signin/link?t=${link}` : '' }); return { id: row.id };
+  await postSignIn(o.email, { code, what: purposeText[purpose], minutes: MINUTES, ...linkOf(req, purpose, link) }); return { id: row.id };
 }
 /** Checks a code. The try is counted before the comparison, so two requests at once cannot get an extra one. */
 export async function useCode(id: string, code: string, purpose = 'enter', user: string | null = null): Promise<Row> {
@@ -35,8 +37,8 @@ export async function useCode(id: string, code: string, purpose = 'enter', user:
   const [once] = await q<Row>('update signin_codes set used_at = now() where id = $1 and used_at is null returning id, email, user_id, next, code_hash, purpose', [id]); if (!once) throw new HttpError(400, 'This code was already used. Ask for a new one.', 'used'); return once;
 }
 /** The address behind a link, without using it up. Programs that open links in emails for a check must not sign anybody in. */
-export async function peekLink(token: string) { const [r] = await q<{ email: string; used: boolean; old: boolean }>(`select email, used_at is not null as used, expires_at < now() as old from signin_codes where link_hash = $1 and purpose = 'enter'`, [sha(token)]); return r ?? null; }
-export async function useLink(token: string): Promise<Row> { const [r] = await q<Row>(`update signin_codes set used_at = now() where link_hash = $1 and purpose = 'enter' and used_at is null and expires_at > now() and tries < $2 returning id, email, user_id, next, code_hash, purpose`, [sha(token), TRIES]); if (!r) throw new HttpError(400, 'This link no longer works. Ask for a new one.', 'expired'); return r; }
+export async function peekLink(token: string, purpose: 'enter' | 'reset' = 'enter') { const [r] = await q<{ email: string; used: boolean; old: boolean }>(`select email, used_at is not null as used, expires_at < now() as old from signin_codes where link_hash = $1 and purpose = $2`, [sha(token), purpose]); return r ?? null; }
+export async function useLink(token: string, purpose: 'enter' | 'reset' = 'enter'): Promise<Row> { const [r] = await q<Row>(`update signin_codes set used_at = now() where link_hash = $1 and purpose = $3 and used_at is null and expires_at > now() and tries < $2 returning id, email, user_id, next, code_hash, purpose`, [sha(token), TRIES, purpose]); if (!r) throw new HttpError(400, 'This link no longer works. Ask for a new one.', 'expired'); return r; }
 const cookie = (age: number) => ({ httpOnly: true, sameSite: 'lax' as const, secure: PUBLIC_URL.startsWith('https'), path: '/', maxAge: age });
 /** The address is proven. An account opens, or the first questions come. */
 export async function arrive(o: { email: string; next: string; name?: string; sub?: string }): Promise<{ user?: ReturnType<typeof publicUser>; first?: true; name?: string; next: string; /** An unproven password was taken away. */ dropped?: boolean }> {
@@ -51,6 +53,21 @@ export async function arrive(o: { email: string; next: string; name?: string; su
   if (o.email === demoAccount()?.email) throw new HttpError(403, 'This is a test account. It does not open here.', 'temporary');
   if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const token = randomBytes(32).toString('base64url');
   await q('delete from signin_firsts where expires_at < now()'); await q(`insert into signin_firsts (token_hash, email, name, google_sub, next, expires_at) values ($1,$2,$3,$4,$5, now() + interval '30 minutes')`, [sha(token), o.email, (o.name ?? '').slice(0, 80), o.sub ?? null, o.next]); (await cookies()).set(FIRST, token, cookie(1800)); return { first: true, name: o.name ?? '', next: o.next };
+}
+/* Forgot password. The page says the same for every address. The email does not, because only the owner of the mailbox reads it. */
+export async function sendReset(req: Request, email: string, next: string): Promise<{ id: string }> {
+  if (!canVerify()) throw new HttpError(503, 'This site cannot send emails yet. Write to us and we will help you.', 'not_configured'); const [u] = await q('select 1 from users where email = $1', [email]); if (u) return sendSignIn(req, { email, next, purpose: 'reset' });
+  /* No account. The same limits and the same kind of answer, and an email that explains why there is nothing to change. */ await shared(`code-ip:${ip(req)}`, 30, 3600, 'Too many codes from this connection.'); await shared(`code:${email}`, 6, 1800, 'Too many codes for this address.');
+  try { await postNote(email, 'There is no Gr8r Email Studio account with this address', 'Somebody asked for a new password for this address, but no account uses it. If that was you, try the address that you signed up with, or start a new account.\n\nIf it was not you, you can ignore this email.', `${PUBLIC_URL || new URL(req.url).origin}/signup`, 'Start an account'); } catch (e) { console.error('[gr8r-mail]', (e as Error).message); throw new HttpError(502, 'The code could not be sent. Try again in a minute.', 'provider'); }
+  const [r] = await q<{ id: string }>(`insert into signin_codes (purpose, email, code_hash, link_hash, expires_at) values ('reset',$1,$2,$3, now() + make_interval(mins => $4)) returning id`, [email, sha(randomBytes(32).toString('hex')), sha(randomBytes(32).toString('hex')), MINUTES]); return { id: r.id };
+}
+/** Sets the new password for whoever holds the code or the link. The password is looked at first, so a weak one does not use the code up. It ends every login that is open, and tells the owner. */
+export async function resetPassword(proof: { id: string; code: string } | { token: string }, password: string) {
+  const [w] = 'token' in proof ? await q<{ email: string }>(`select email from signin_codes where link_hash = $1 and purpose = 'reset'`, [sha(proof.token)]) : await q<{ email: string }>(`select email from signin_codes where id = $1 and purpose = 'reset'`, [proof.id]);
+  const bad = passwordProblem(password, { email: w?.email }); if (bad) throw new HttpError(400, `${bad}.`, 'weak'); const r = 'token' in proof ? await useLink(proof.token, 'reset') : await useCode(proof.id, proof.code, 'reset');
+  const [u] = await q<User>(`select ${userCols()} from users where email = $1`, [r.email]); if (!u) throw new HttpError(400, 'This link no longer works. Ask for a new one.', 'expired'); if (u.suspended_at) throw new HttpError(403, 'This account is suspended. Write to support to find out why.', 'suspended'); if (blocked(u)) throw new HttpError(403, 'This is a test account. It does not open here.', 'temporary'); const pass = await hashPassword(password);
+  await tx(async (t) => { await t('update users set pass = $2, temp_pass = false, verified_at = coalesce(verified_at, now()) where id = $1', [u.id, pass]); await t('delete from sessions where user_id = $1', [u.id]); await t(`update signin_codes set used_at = now() where email = $1 and purpose in ('enter','reset') and used_at is null`, [r.email]); }); await startSession(u.id);
+  await postNote(u.email, 'Your Gr8r Email Studio password was changed', 'Your account has a new password, and every other device was signed out.\n\nIf you did not do this, write to us right away.', `${PUBLIC_URL}/contact`, 'Contact us').catch((e) => console.error('[gr8r-mail]', (e as Error).message)); return { user: publicUser(entitle({ ...u, has_pass: true })), next: r.next };
 }
 /** Who is about to join, for the page that asks for the name. */
 export async function firstOf() { const t = (await cookies()).get(FIRST)?.value; if (!t) return null; const [r] = await q<{ email: string; name: string; next: string; google_sub: string | null }>('select email, name, next, google_sub from signin_firsts where token_hash = $1 and expires_at > now()', [sha(t)]); return r ?? null; }

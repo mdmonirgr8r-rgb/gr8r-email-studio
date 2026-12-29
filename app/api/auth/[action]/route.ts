@@ -8,10 +8,13 @@ import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/tes
 import { withFiles } from '@/lib/server/files';
 import { canVerify } from '@/lib/server/mail';
 import { shared } from '@/lib/server/rate';
-import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
+import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, resetPassword, safeNext, sendReset, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
+import { LONG, passwordProblem, SHORT } from '@/lib/password';
 import { legalVersion } from '@/lib/server/content';
 type C = { params: Promise<{ action: string }> };
-const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(8, 'Use at least 8 characters').max(200), code = z.string().trim().regex(/^\d{6}$/, 'The code has six digits'), id = z.uuid(), name = z.string().trim().min(1, 'Enter your name').max(80);
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(SHORT, `Use at least ${SHORT} characters`).max(LONG), code = z.string().trim().regex(/^\d{6}$/, 'The code has six digits'), id = z.uuid(), name = z.string().trim().min(1, 'Enter your name').max(80);
+/** A new password has to follow the rules that the form shows. */
+const strong = (p: string, o: { email?: string; name?: string }) => { const bad = passwordProblem(p, o); if (bad) throw new HttpError(400, `${bad}.`, 'weak'); };
 /** Proof that the person at the screen owns the account, before something that cannot be undone. */
 const proof = z.object({ password: z.string().max(200).optional(), id: id.optional(), code: code.optional(), typed: z.string().max(200).optional() });
 async function prove(u: User, b: z.infer<typeof proof>) {
@@ -35,13 +38,16 @@ export const POST = route<C>(async (req, { params }) => {
     case 'code': { const b = await body(req, z.object({ email, next: z.string().max(600).optional() })); if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); return json(await sendSignIn(req, { email: b.email, next: b.next })); }
     case 'enter': { const b = await body(req, z.object({ id, code })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useCode(b.id, b.code); return json(await arrive({ email: r.email, next: r.next })); }
     case 'link': { const b = await body(req, z.object({ token: z.string().min(20).max(100) })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useLink(b.token); return json(await arrive({ email: r.email, next: r.next })); }
+    /* Forgot password: a code to the address, then the new password together with that code or with the link of the email. */
+    case 'forgot': { const b = await body(req, z.object({ email, next: z.string().max(600).optional() })); if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); return json(await sendReset(req, b.email, safeNext(b.next))); }
+    case 'reset': { const b = await body(req, z.union([z.object({ id, code, password }), z.object({ token: z.string().min(20).max(100), password })])); await shared(`enter:${ip(req)}`, 40, 900); return json(await resetPassword(b, b.password)); }
     case 'finish': { const b = await body(req, z.object({ name, consent: z.literal(true, 'Agree to the Terms and the Privacy policy to go on') })); return json(await finish(b.name, await legalVersion()), { status: 201 }); }
     /* The way in while neither codes nor Google are connected. It closes by itself as soon as one of them is, before it looks at the address, so nobody can use it to find out who has an account. Only the tests on a local server may keep it open, never a deployment. */
     case 'register': {
       limit(`reg:${ip(req)}`, 10, 3600e3); if (!ways().password && !(process.env.GR8R_QA === '1' && !process.env.VERCEL_ENV)) throw new HttpError(403, 'New accounts start with your email address. No password is needed.', 'passwordless');
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
       if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name, consent: z.literal(true).optional() })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
-      const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
+      strong(b.password, b); const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
       if (!u) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
       if (b.consent) await q('update users set consented_at = now(), consent_version = $2 where id = $1', [u.id, await legalVersion()]); await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
     }
@@ -79,7 +85,7 @@ export const POST = route<C>(async (req, { params }) => {
     }
     case 'password': {
       const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); const b = await body(req, z.object({ current: z.string().max(200).optional(), password, id: id.optional(), code: code.optional(), typed: z.string().max(200).optional() }));
-      try { await prove(u, { password: b.current, id: b.id, code: b.code, typed: b.typed }); } catch (e) { if (e instanceof HttpError && e.code === 'credentials') throw new HttpError(403, 'Your current password is incorrect.', 'credentials'); throw e; }
+      strong(b.password, u); try { await prove(u, { password: b.current, id: b.id, code: b.code, typed: b.typed }); } catch (e) { if (e instanceof HttpError && e.code === 'credentials') throw new HttpError(403, 'Your current password is incorrect.', 'credentials'); throw e; }
       await q('update users set pass = $2, temp_pass = false where id = $1', [u.id, await hashPassword(b.password)]); await q('delete from sessions where user_id = $1', [u.id]); await startSession(u.id); return json({ ok: true });
     }
     case 'delete': {
