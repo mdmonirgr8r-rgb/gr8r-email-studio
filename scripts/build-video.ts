@@ -8,7 +8,7 @@ import { templateById } from '../lib/email/templates';
 import { newUser, playwright, sendable, serve } from '../tests/e2e/helpers';
 const root = resolve(import.meta.dirname, '..'), dir = process.argv[2] ?? mkdtempSync(join(tmpdir(), 'film-')), FPS = 20, W = 1440, H = 900; mkdirSync(dir, { recursive: true });
 const s = await serve(), b = await playwright().chromium.launch(), u = await newUser(s.base), [name, value] = u.cookie().split('; ').find((c) => c.startsWith('gr8r_email_session'))!.split('=');
-const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, colorScheme: 'light' }); await ctx.addCookies([{ name, value, url: s.base }]); await ctx.addInitScript('globalThis.__name = (f) => f');
+const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, colorScheme: 'dark' }); await ctx.addCookies([{ name, value, url: s.base }]); await ctx.addInitScript('globalThis.__name = (f) => f; localStorage.setItem("gr8r.theme", JSON.stringify({ theme: "dark" }))');
 await ctx.route('https://pictures.brand.com/**', async (r: any) => { const q = await fetch(`${s.base}/email/art/${r.request().url().split('/').pop()}`); await r.fulfill({ contentType: q.headers.get('content-type') ?? '', body: Buffer.from(await q.arrayBuffer()) }); }); // eslint-disable-line @typescript-eslint/no-explicit-any
 const p = await ctx.newPage(); let n = 0, x = 350, y = 640;
 /** One frame. The hand of the visitor is drawn, because a screenshot has none. */
