@@ -9,7 +9,7 @@ import { desk, ProfileForm, type Desk } from './profile';
 import type { Offer } from '@/lib/market';
 /** The real email in a closed frame, on the page of a template that everybody can open. */
 export function OfferLook({ id, name }: { id: string; name: string }) {
-  const [view, setView] = useState<'d' | 'm'>('d'); return <div className="min-w-0"><Segmented label="Screen size" className="mb-4" value={view} options={[['d', 'Desktop'], ['m', 'Phone']]} onChange={setView} /><div className="flex justify-center overflow-hidden rounded-3xl bg-raised p-3 sm:p-9"><MailFrame path={`market/preview?id=${id}`} title={`${name}, ${view === 'd' ? 'on a desktop' : 'on a phone'}`} width={view === 'd' ? 700 : 375} height={760} className="rounded-lg shadow-[0_0_0_1px_rgb(24_24_27/.08)]" /></div></div>;
+  const [view, setView] = useState<'d' | 'm'>('d'); return <div className="min-w-0"><Segmented label="Screen size" className="mb-4" value={view} options={[['d', 'Desktop'], ['m', 'Phone']]} onChange={setView} /><div className="flex justify-center overflow-hidden rounded-[6px] bg-raised p-3 sm:p-9"><MailFrame path={`market/preview?id=${id}`} title={`${name}, ${view === 'd' ? 'on a desktop' : 'on a phone'}`} width={view === 'd' ? 700 : 375} height={760} className="rounded-lg shadow-[0_0_0_1px_rgb(255_255_255/.1)]" /></div></div>;
 }
 export const OfferGrid = ({ list }: { list: Offer[] }) => <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">{list.map((t) => <li key={t.id}><OfferCard t={t} href={t.slug ? `/templates/${t.slug}` : undefined} /></li>)}</ul>;
 /** Asks to sell, on the public page. Signing in happens right here, so the form is never lost behind a door. */

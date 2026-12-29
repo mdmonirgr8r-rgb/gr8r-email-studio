@@ -1,0 +1,2 @@
+/** The ways to look at the same email, with what really changes in each. */
+export const APPS = [{ id: 'apple', name: 'Apple Mail', text: 'Shows everything, the font and round corners too.' }, { id: 'gmail', name: 'Gmail', text: 'Leaves out your web font and shows the fallback.' }, { id: 'outlook', name: 'Outlook on Windows', text: 'No round corners and no shadows. The table underneath keeps the layout.' }] as const;
