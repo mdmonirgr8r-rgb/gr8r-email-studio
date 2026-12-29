@@ -12,7 +12,7 @@ export default {
     { source: '/', has: [{ type: 'cookie', key: 'gr8r_in', value: '1' }], missing: [{ type: 'query', key: 'site' }], destination: '/app', permanent: false },
     { source: '/collections', has: [{ type: 'query', key: 'name', value: '(?<name>.+)' }], destination: '/emails?folder=:name', permanent: false }, { source: '/collections', destination: '/emails', permanent: false },
     ...['tab', 'view', 'open', 'use'].map((key) => ({ source: '/templates', has: [{ type: 'query', key }], destination: '/app/templates', permanent: false })),
-    ...([['/pro', '/pricing'], ['/signup', '/signin'], ['/login', '/signin'], ['/refund', '/refunds'], ['/refund-policy', '/refunds']] as const).map(([source, destination]) => ({ source, destination, permanent: true })),
+    ...([['/pro', '/pricing'], ['/login', '/signin'], ['/refund', '/refunds'], ['/refund-policy', '/refunds']] as const).map(([source, destination]) => ({ source, destination, permanent: true })),
   ] as never)],
   headers: async () => [{ source: '/:path*', headers }],
 } satisfies NextConfig;
