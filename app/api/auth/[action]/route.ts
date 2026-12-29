@@ -5,6 +5,7 @@ import { blocked, checkPassword, currentUser, endSession, entitle, hashPassword,
 import { site } from '@/lib/server/site';
 import { NO_STORAGE, q, storageMode } from '@/lib/server/db';
 import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/testing';
+import { withFiles } from '@/lib/server/files';
 import { canVerify } from '@/lib/server/mail';
 import { shared } from '@/lib/server/rate';
 import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
@@ -35,9 +36,9 @@ export const POST = route<C>(async (req, { params }) => {
     case 'enter': { const b = await body(req, z.object({ id, code })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useCode(b.id, b.code); return json(await arrive({ email: r.email, next: r.next })); }
     case 'link': { const b = await body(req, z.object({ token: z.string().min(20).max(100) })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useLink(b.token); return json(await arrive({ email: r.email, next: r.next })); }
     case 'finish': { const b = await body(req, z.object({ name, consent: z.literal(true, 'Agree to the Terms and the Privacy policy to go on') })); return json(await finish(b.name, await legalVersion()), { status: 201 }); }
-    /* The way in while neither codes nor Google are connected. It closes by itself as soon as one of them is. */
+    /* The way in while neither codes nor Google are connected. It closes by itself as soon as one of them is, before it looks at the address, so nobody can use it to find out who has an account. Only the tests on a local server may keep it open, never a deployment. */
     case 'register': {
-      limit(`reg:${ip(req)}`, 10, 3600e3); if (!ways().password && process.env.GR8R_QA !== '1') throw new HttpError(403, 'New accounts start with your email address. No password is needed.', 'passwordless');
+      limit(`reg:${ip(req)}`, 10, 3600e3); if (!ways().password && !(process.env.GR8R_QA === '1' && !process.env.VERCEL_ENV)) throw new HttpError(403, 'New accounts start with your email address. No password is needed.', 'passwordless');
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
       if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name, consent: z.literal(true).optional() })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
       const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
@@ -85,7 +86,7 @@ export const POST = route<C>(async (req, { params }) => {
       const u = await requireReal(); limit(`pw:${u.id}`, 8, 600e3); await prove(u, await body(req, proof));
       if (u.plan === 'pro' && u.stripe_customer) throw new HttpError(409, 'Cancel your subscription first, then delete the account.', 'subscribed');
       const [t] = await q<{ name: string }>('select name from teams where owner_id = $1 limit 1', [u.id]); if (t) throw new HttpError(409, `You own the team “${t.name}”. Hand it over or delete it first.`, 'team');
-      await endSession(); await q('delete from users where id = $1', [u.id]); return json({ ok: true });
+      await endSession(); await withFiles(u.id, () => q('delete from users where id = $1', [u.id])); return json({ ok: true });
     }
   }
   throw new HttpError(404, 'Not found.');
