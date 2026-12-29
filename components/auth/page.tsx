@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, app, boot, fail, toast } from '@/lib/client/app';
 import { claimDrafts } from '@/lib/client/email';
+import { useApplyTheme } from '@/lib/client/theme';
 import { DemoButton } from '../demo';
 import { Logo } from '../layout/logo';
 import { Toasts } from '../ui';
@@ -11,7 +12,7 @@ import { FirstVisit, SignInBox } from './box';
 const local = (v: string) => (/^\/(?![/\\])/.test(v) ? v : '');
 /** Signed in. Drafts of this browser move along, and the person gets to where they were going. */
 async function land(router: ReturnType<typeof useRouter>, to: string, first: boolean) { await boot(); await claimDrafts(); toast(first ? 'Your account is ready' : 'Signed in'); router.replace(first && (!to || to === '/app') ? '/welcome' : to || '/app'); }
-export function AuthFrame({ children }: { children: React.ReactNode }) { useEffect(() => { void boot(); }, []); return <div className="flex min-h-dvh flex-col"><header className="px-5 py-5 sm:px-8"><Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-semibold tracking-[-0.02em]">Gr8r Email Studio</span></Link></header><main id="main" className="grid flex-1 place-content-center px-5 pb-24"><div className="w-[min(380px,calc(100vw-40px))]">{children}</div></main><Toasts /></div>; }
+export function AuthFrame({ children }: { children: React.ReactNode }) { useEffect(() => { void boot(); }, []); useApplyTheme(); return <div className="flex min-h-dvh flex-col"><header className="px-5 py-5 sm:px-8"><Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-semibold tracking-[-0.02em]">Gr8r Email Studio</span></Link></header><main id="main" className="grid flex-1 place-content-center px-5 pb-24"><div className="w-[min(380px,calc(100vw-40px))]">{children}</div></main><Toasts /></div>; }
 const WHY: Record<string, string> = { cancelled: 'Google sign in was cancelled. Nothing happened to your account.', unverified: 'Google has not confirmed that address. Use a code by email instead.', suspended: 'This account is suspended. Write to us to find out why.', closed: 'New accounts are closed at the moment.', temporary: 'This is a test account. It does not open here.', expired: 'That took too long. Try again.' };
 export function SignInPage({ next, why }: { next: string; why: string }) {
   const router = useRouter(), user = app.use((s) => s.user), ready = app.use((s) => s.ready), temporary = app.use((s) => s.temporary), storage = app.use((s) => s.storage), [done, setDone] = useState(false), to = local(next), H = 'text-2xl font-semibold tracking-[-0.03em]';

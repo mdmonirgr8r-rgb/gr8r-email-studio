@@ -108,7 +108,7 @@ function PlanForm({ d, get }: { d: PlansNow; get: () => void }) {
 }
 /* Assistant and sending */
 const name = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-export const Days = ({ title, unit, days }: { title: string; unit: string; days: { day: string; n: number }[] }) => <section className="min-w-0 rounded-lg border border-line p-5"><Columns title={title} unit={unit} bars={days.map((x, i) => ({ label: name(x.day), value: x.n, tick: i % 4 === 0 || i === 13 ? name(x.day) : undefined }))} /></section>;
+export const Days = ({ title, unit, days }: { title: string; unit: string; days: { day: string; n: number }[] }) => <section className="min-w-0 rounded-lg border border-line p-5"><Columns title={title} unit={unit} bars={days.map((x, i) => ({ label: name(x.day), value: x.n, tick: i % 4 === 1 ? name(x.day) : undefined }))} /></section>;
 const big = (s: string) => Number(s).toLocaleString('en');
 export function Usage() {
   const { d, bad, get } = useAdmin<{ total: { jobs: number; people: number; failed: number; ours: number; tokens: string }; days: { day: string; n: number }[]; by: { provider: string; model: string; own: boolean; jobs: number; failed: number; tokens: string }[]; top: { id: string; email: string; plan: string; jobs: number; tokens: string }[]; limits: { free: number; pro: number } }>('usage');

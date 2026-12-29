@@ -2,9 +2,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useApplyTheme } from '@/lib/client/theme';
 import { I } from '../ui';
 const signedIn = () => /(?:^|; )gr8r_in=1/.test(document.cookie), never = () => () => {};
 export const useSignedIn = () => useSyncExternalStore(never, signedIn, () => false);
+/** Keeps the chosen look on the way from the app to the website. The script of the layout only runs on a full load. */
+export function Look() { useApplyTheme(); return null; }
 export function AccountLinks() { const on = useSignedIn(); return on ? <Link href="/app" className="btn btn-dark !h-10 !px-4 !text-[15px] max-[399px]:!px-3 max-[399px]:!text-sm">Open the app</Link> : <><Link href="/signin" className="btn btn-ghost !h-10 !text-[15px] max-sm:hidden">Sign in</Link><Link href="/app?new" className="btn btn-dark !h-10 !px-4 !text-[15px] max-[399px]:!px-3 max-[399px]:!text-sm">Start free</Link></>; }
 export function MobileMenu({ links }: { links: readonly (readonly [string, string])[] }) {
   const [open, setOpen] = useState(false), path = usePathname(), box = useRef<HTMLDialogElement>(null), on = useSignedIn(); useEffect(() => setOpen(false), [path]); useEffect(() => { const d = box.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
