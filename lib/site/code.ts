@@ -97,7 +97,7 @@ README.txt`],
   "fill": "#2b1400",
   "align": "center",
   "radius": [30, 30, 30, 30],`],
-  framer: ['Top.tsx', `// Top, made in Gr8r Email Studio
+  framer: ['Top.tsx', `// Top, made in Letterplate
 import { addPropertyControls, ControlType } from "framer"
 
 /**

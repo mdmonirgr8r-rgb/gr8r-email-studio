@@ -5,11 +5,11 @@ import type { LegalId } from './legal';
  */
 export const OPEN = '[OWNER TO DECIDE';
 export const DRAFTS: Partial<Record<LegalId, string>> = {
-  terms: `These terms are between you and the company that runs Gr8r Email Studio. They say what you can expect from us, and what we expect from you.
+  terms: `These terms are between you and the company that runs Letterplate. They say what you can expect from us, and what we expect from you.
 
 ## Who we are
 
-Gr8r Email Studio is a product of Gr8r Studio. In this text it is called "Gr8r", "we" or "us". [OWNER TO DECIDE: full legal name, address, country and registration number of the company]
+Letterplate is a product of Gr8r Studio. In this text it is called "Letterplate", "we" or "us". [OWNER TO DECIDE: full legal name, address, country and registration number of the company]
 
 ## Your account
 
@@ -23,7 +23,7 @@ Gr8r Email Studio is a product of Gr8r Studio. In this text it is called "Gr8r",
 
 ## What you may send
 
-When you send email from Gr8r, these rules count. The software checks some of them by itself.
+When you send email from Letterplate, these rules count. The software checks some of them by itself.
 
 - Write only to people who asked for your emails. For each contact we keep where the permission came from and since when.
 - Every campaign needs a link to unsubscribe and your postal address.
@@ -68,7 +68,7 @@ You can use our templates for your own emails and for the emails of your clients
 
 ## When something does not work
 
-We work to keep Gr8r running, and the [status page](/status) shows how it is doing. The product can still be down, slow or wrong at times. Email programs also change how they show emails, so test an important email before you send it.
+We work to keep Letterplate running, and the [status page](/status) shows how it is doing. The product can still be down, slow or wrong at times. Email programs also change how they show emails, so test an important email before you send it.
 
 [OWNER TO DECIDE: whether you promise a certain level of service]
 
@@ -89,15 +89,15 @@ When you sign up, we note the date and the version of the terms that you agreed 
 ## How to reach us
 
 Write to us on the [contact page](/contact).`,
-  privacy: `This page says which data Gr8r Email Studio keeps, where it is, how long it stays and who else sees it.
+  privacy: `This page says which data Letterplate keeps, where it is, how long it stays and who else sees it.
 
 ## Who is responsible
 
-[OWNER TO DECIDE: legal name, address and country of the company], called "Gr8r" or "we" here, is responsible for the data of people with an account. For questions, use the [contact page](/contact) and choose "My data and privacy".
+[OWNER TO DECIDE: legal name, address and country of the company], called "Letterplate" or "we" here, is responsible for the data of people with an account. For questions, use the [contact page](/contact) and choose "My data and privacy".
 
 [OWNER TO DECIDE: a data protection officer, or a representative in the EU or the UK, if the law asks for one]
 
-If you got an email that somebody made with Gr8r, the sender is responsible for your address. We only store and send for them. Use the unsubscribe link in the email, or write to the sender.
+If you got an email that somebody made with Letterplate, the sender is responsible for your address. We only store and send for them. Use the unsubscribe link in the email, or write to the sender.
 
 ## What we store
 
@@ -117,7 +117,7 @@ If you got an email that somebody made with Gr8r, the sender is responsible for 
 ### The people you write to
 
 - What you import or collect with a form: address, name, company, tags and other fields, and where the permission came from and since when.
-- When you send with Gr8r: whether each email was sent, delivered, returned, marked as spam, opened or clicked, and which email program opened it. For this, the email has a very small picture, and its links go through our address first.
+- When you send with Letterplate: whether each email was sent, delivered, returned, marked as spam, opened or clicked, and which email program opened it. For this, the email has a very small picture, and its links go through our address first.
 - A hash of each address that unsubscribed, so that nobody writes to it again by mistake.
 
 You decide which of this data you collect, and you need the permission of these people. [OWNER TO DECIDE: a data processing agreement that customers can sign]
@@ -152,7 +152,7 @@ These two are always in use:
 These are used only when the feature is switched on and you use it:
 
 - **Stripe** for payments and for paying creators.
-- **Resend** or **Brevo** for the emails of Gr8r itself, such as sign in codes, and **Resend** for campaigns that you send with Gr8r.
+- **Resend** or **Brevo** for the emails of Letterplate itself, such as sign in codes, and **Resend** for campaigns that you send with Letterplate.
 - **Google** for signing in with Google. When you use a Google font, your browser and the email program of your reader load it from Google, which then sees their IP address.
 - **An AI provider** for the assistant. It gets your instruction, the content of the email you work on and the pictures that you add to a request. [OWNER TO DECIDE: name the provider of the built in assistant]
 - **A file store** for pictures, at Vercel or at a service that works like Amazon S3. Until one is connected, pictures are in the database.
@@ -206,7 +206,7 @@ Use the [contact page](/contact) and choose "My data and privacy".`,
 
 [OWNER TO DECIDE, with a lawyer: the right of private persons to step back from a purchase, and what that means for something that can be used right away]
 
-## Gr8r Pro
+## Letterplate Pro
 
 - You can cancel a plan at any time under **Billing**. That stops the next payment. It does not send back what was paid already.
 - When we agree to a refund, the whole payment goes back.
@@ -238,7 +238,7 @@ As soon as we agree, the refund goes to Stripe, and Stripe sends it to the card 
 ## If you ask your bank instead
 
 You can also dispute a payment with your bank. For a template, the share of the creator then waits until the bank decides. If the bank decides for you, the license ends. It is faster for everybody if you write to us first.`,
-  cookies: `This page says what Gr8r Email Studio puts in your browser, and why.
+  cookies: `This page says what Letterplate puts in your browser, and why.
 
 ## What a cookie is
 

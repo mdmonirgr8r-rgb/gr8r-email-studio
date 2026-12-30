@@ -27,7 +27,7 @@ export function CreatorPage({ tab: first = '' }: { tab?: string }) {
 }
 /** Before somebody sells: the form, or what became of it. */
 function Apply({ g, done }: { g: Desk; done: () => Promise<unknown> }) {
-  const c = g.creator, [again, setAgain] = useState(false), at = c?.state, keep = Math.round(g.share * 100), head = <PageHead title="Sell templates" note={`Offer your designs to everyone who uses Gr8r Email Studio. You keep ${keep} percent of each sale.`} />;
+  const c = g.creator, [again, setAgain] = useState(false), at = c?.state, keep = Math.round(g.share * 100), head = <PageHead title="Sell templates" note={`Offer your designs to everyone who uses Letterplate. You keep ${keep} percent of each sale.`} />;
   if (at === 'closed') return <>{head}<Empty icon="store" title="This creator account was closed"><Link className="underline" href="/support">Write to us</Link> if that is wrong.</Empty></>;
   if (at === 'applied') return <>{head}<Empty icon="mail" title="We have your application">A person reads it. You get a message here, and an email when this site can send any.<button className="btn btn-line btn-sm mx-auto mt-4 !flex" onClick={() => setAgain(!again)}>{again ? 'Close' : 'Change your application'}</button></Empty>{again && <div className="mx-auto mt-6 max-w-[520px]"><ProfileForm c={c} apply onDone={() => { setAgain(false); void done(); }} /></div>}</>;
   if (!c && !g.market) return <>{head}<Empty icon="store" title="Selling is not open yet">You can read <Link className="underline" href="/sell">how it will work</Link>.</Empty></>;

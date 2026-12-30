@@ -1,4 +1,4 @@
-/** Builds the drawn graphics for Email Studio: social icons, product mock-ups, the countdown digits, and web sized copies of the renders.
+/** Builds the drawn graphics for Letterplate: social icons, product mock-ups, the countdown digits, and web sized copies of the renders.
  *  npx tsx scripts/build-email-art.ts [folder with rendered PNG files] */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

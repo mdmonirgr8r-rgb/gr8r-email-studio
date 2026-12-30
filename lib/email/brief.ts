@@ -12,7 +12,7 @@ const styleOf = (d: EmailDoc) => { const t = d.theme, l = LOOKS.find((x) => x.co
 export function designBrief({ doc, name, url, brand, sel = [], view = 'd', ask }: BriefInput): string {
   const picked = sel.map((i) => find(doc, i)).filter((f) => !!f).map((f) => (f!.block ? `${blockName(f!.block, f!.col!)} in "${sectionName(f!.section)}"${blockLabel(f!.block) ? `: "${clip(blockLabel(f!.block), 80)}"` : ''}` : `Section "${sectionName(f!.section)}"`));
   const body = doc.sections.map((s, i) => `${i + 1}. ${sectionName(s)}${s.cols.length > 1 ? ` (${s.cols.length} columns)` : ''}${s.hide === 'all' ? ' (hidden)' : ''}\n${s.cols.flatMap((c) => c.blocks.map((b) => `   - ${blockName(b, c)}${blockLabel(b) ? `: "${clip(blockLabel(b).replace(/\s+/g, ' '), 220)}"` : ''}`)).join('\n') || '   - empty'}`).join('\n');
-  return `Work on one email with me in Gr8r Email Studio. It is open in this browser: ${url}
+  return `Work on one email with me in Letterplate. It is open in this browser: ${url}
 
 WHAT I WANT
 ${ask.trim() || 'Look at the email first and suggest three improvements. Change nothing until I choose.'}

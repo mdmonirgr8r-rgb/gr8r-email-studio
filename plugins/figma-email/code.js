@@ -1,4 +1,4 @@
-/* Gr8r Email for Figma. Rebuilds an exported email as real layers: auto layout frames, live text, image fills and color variables. */
+/* Letterplate for Figma. Rebuilds an exported email as real layers: auto layout frames, live text, image fills and color variables. */
 figma.showUI(__html__, { width: 340, height: 300, themeColors: true });
 const rgb = (h) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
 const say = (text, done) => figma.ui.postMessage({ text, done: !!done });
@@ -30,7 +30,7 @@ async function leaf(n, images) {
   return box;
 }
 async function build(d) {
-  if (!d || d.format !== 'gr8r-email-figma/1') throw new Error('Choose the .figma.json file from Email Studio, Export, Figma.'); missing = new Set(); vars = {}; const label = { canvas: 'Page', paper: 'Email background', ink: 'Text', muted: 'Quiet text', accent: 'Accent', onaccent: 'On accent', tint: 'Tint', line: 'Lines' };
+  if (!d || d.format !== 'gr8r-email-figma/1') throw new Error('Choose the .figma.json file from Letterplate, Export, Figma.'); missing = new Set(); vars = {}; const label = { canvas: 'Page', paper: 'Email background', ink: 'Text', muted: 'Quiet text', accent: 'Accent', onaccent: 'On accent', tint: 'Tint', line: 'Lines' };
   const c = figma.variables.createVariableCollection(`Email, ${d.name}`), mode = c.modes[0].modeId; for (const [k, h] of Object.entries(d.tokens)) { const v = figma.variables.createVariable(label[k] || k, c, 'COLOR'); v.scopes = ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL', 'STROKE_COLOR']; v.setValueForMode(mode, rgb(h)); if (!vars[h.toLowerCase()]) vars[h.toLowerCase()] = v; }
   const root = frame(d.name, 'VERTICAL'); root.resize(d.width, 10); root.fills = [paint(d.canvas)]; const kids = figma.currentPage.children; root.x = kids.length ? Math.max(...kids.map((k) => k.x + k.width)) + 100 : 0; root.y = 0; let i = 0;
   for (const s of d.sections) { say(`Building ${++i} of ${d.sections.length}`); const f = frame(s.name, 'HORIZONTAL'); f.primaryAxisSizingMode = 'FIXED'; f.counterAxisSizingMode = 'AUTO'; f.resize(d.width, 10); if (s.fill) f.fills = [paint(s.fill)]; pads(f, s.pad); corners(f, s.radius); line(f, s.stroke); f.itemSpacing = s.gap || 0; root.appendChild(f); f.layoutSizingHorizontal = 'FILL';

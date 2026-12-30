@@ -1,5 +1,5 @@
 /**
- * Copies the people of Email Studio and their work from the database of Gr8r Elements into the database of this product.
+ * Copies the people of Letterplate and their work from the database of Gr8r Elements into the database of this product.
  *   SOURCE_DATABASE_URL=... DATABASE_URL=... npm run migrate:users                 looks and reports, changes nothing
  *   SOURCE_DATABASE_URL=... DATABASE_URL=... npm run migrate:users -- --apply      copies and compares every row
  * The source is opened in a read only transaction, so it cannot be changed from here. The target is written in one transaction: everything or nothing.

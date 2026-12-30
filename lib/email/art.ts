@@ -1,4 +1,4 @@
-/** Original artwork that ships with Email Studio. Rendered for Gr8r Elements, free to use in any email, no people in any of it. */
+/** Original artwork that ships with Letterplate. Rendered for Gr8r Elements, free to use in any email, no people in any of it. */
 export interface Art { id: string; name: string; alt: string; w: number; h: number; group: 'Objects' | 'Architecture' | 'Abstract' | 'Graphics' | 'Template'; ext?: 'png' }
 const A = (id: string, name: string, alt: string, w: number, h: number, group: Art['group'], ext?: 'png'): Art => ({ id, name, alt, w, h, group, ext });
 export const ART: Art[] = [

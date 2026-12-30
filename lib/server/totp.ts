@@ -8,4 +8,4 @@ export function codeAt(secret: string, step: number) { const m = Buffer.alloc(8)
 export const stepOf = (ms: number) => Math.floor(ms / 30e3);
 /** The step a code belongs to, or 0. One step before and after count, for clocks that are a little off. A step that was used, or an older one, never works again. */
 export function check(secret: string, code: string, last: number, now = Date.now()): number { if (!/^\d{6}$/.test(code)) return 0; const at = stepOf(now); let hit = 0; for (const s of [at - 1, at, at + 1]) if (timingSafeEqual(Buffer.from(codeAt(secret, s)), Buffer.from(code)) && s > last) hit = hit || s; return hit; }
-export const otpauth = (secret: string, account: string) => `otpauth://totp/${encodeURIComponent(`Gr8r Email Studio:${account}`)}?secret=${secret}&issuer=${encodeURIComponent('Gr8r Email Studio')}`;
+export const otpauth = (secret: string, account: string) => `otpauth://totp/${encodeURIComponent(`Letterplate:${account}`)}?secret=${secret}&issuer=${encodeURIComponent('Letterplate')}`;

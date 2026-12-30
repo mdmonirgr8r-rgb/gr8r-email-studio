@@ -7,8 +7,8 @@ import { site } from '../site';
 /** The assistant that comes with an account. It runs on the server with the key of this site and is counted for each workspace, up to the number of the plan. A key of the person's own is never counted against it. */
 export const HOUSE = 'house';
 export async function aiConn(u: { id: string }, id: string): Promise<Conn> {
-  if (id !== HOUSE) return own(u, id, 'ai'); if (!(await site()).ai) throw new HttpError(409, 'The assistant of Gr8r is switched off right now. Connect a key of your own under Integrations.', 'ai_off');
-  return { id: HOUSE, user_id: u.id, kind: 'ai', provider: process.env.AI_PROVIDER!, name: 'Gr8r AI', config: { house: true, ...(process.env.AI_URL ? { baseUrl: process.env.AI_URL } : {}), freeOnly: false }, secret: null, status: 'ok', message: '', checked_at: null };
+  if (id !== HOUSE) return own(u, id, 'ai'); if (!(await site()).ai) throw new HttpError(409, 'The assistant of Letterplate is switched off right now. Connect a key of your own under Integrations.', 'ai_off');
+  return { id: HOUSE, user_id: u.id, kind: 'ai', provider: process.env.AI_PROVIDER!, name: 'Letterplate AI', config: { house: true, ...(process.env.AI_URL ? { baseUrl: process.env.AI_URL } : {}), freeOnly: false }, secret: null, status: 'ok', message: '', checked_at: null };
 }
 /** The model that really runs. For the assistant of the site, that is a setting of the site. */
 export const modelOf = (c: Conn, wanted: string) => (c.config.house ? process.env.AI_MODEL! : wanted);

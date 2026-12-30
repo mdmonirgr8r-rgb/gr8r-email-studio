@@ -1,4 +1,4 @@
-# Gr8r Email Studio
+# Letterplate
 
 Design emails in a visual editor, keep them on brand, check them, export them, and send them through your own platform. A product of Gr8r Studio, independent of Gr8r Elements.
 
@@ -45,7 +45,7 @@ app/                    Pages and API routes
 components/email        Editor and pages
 lib/email               The document, templates, rendering, export, checks
 lib/server              Database, accounts, sending, AI, jobs, log
-packages/gr8r-assets    Original Gr8r icons, illustrations and tokens. Never edited here
+packages/gr8r-assets    Original Gr8r Studio icons, illustrations and tokens. Never edited here
 db/migrations           The database, one numbered file for each change
 plugins/figma-email     Figma plugin that builds an exported email with live layers
 tests                   Unit and browser tests

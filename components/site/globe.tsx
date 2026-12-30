@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { calm } from '@/lib/client/gl';
-import { Mono, PLACES } from './mono';
+import { Sign, PLACES } from './signs';
 /** Where each sign lies on the ball, seen from the front: from the middle to the right and up, in parts of the radius. */
 const AT: [number, number][] = [[-.62, .5], [-.27, .72], [.2, .58], [-.8, .13], [-.42, .24], [-.03, .33], [.42, .8], [.36, .29], [.66, .54], [-.17, -.04], [.27, -.03], [.79, .15]], LEAN = .42, [CO, SI] = [Math.cos(LEAN), Math.sin(LEAN)];
 /** Leans the ball back and turns it. */
@@ -22,5 +22,5 @@ export function Globe() {
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     return () => { cancelAnimationFrame(raf); size.disconnect(); look.disconnect(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   }, []);
-  return <div ref={box} className="globe"><canvas ref={cv} aria-hidden className="absolute inset-0 h-full w-full" /><ul ref={signs} aria-label="Works with">{PLACES.map(([id, name], i) => <li key={id} className="sign" style={{ left: `${50 + AT[i][0] * 50}%`, top: `${50 - AT[i][1] * 50}%` }}><Mono id={id} size={18} /><span className="max-lg:sr-only">{name}</span></li>)}</ul></div>;
+  return <div ref={box} className="globe"><canvas ref={cv} aria-hidden className="absolute inset-0 h-full w-full" /><ul ref={signs} aria-label="Works with">{PLACES.map(([id, name], i) => <li key={id} className="sign" style={{ left: `${50 + AT[i][0] * 50}%`, top: `${50 - AT[i][1] * 50}%` }}><Sign id={id} size={18} /><span className="max-lg:sr-only">{name}</span></li>)}</ul></div>;
 }

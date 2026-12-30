@@ -19,7 +19,7 @@ export const withSamples = <T,>(v: T): T => (typeof v === 'string' ? (v.includes
 export const PLATFORMS = ['html', 'mailchimp', 'klaviyo', 'hubspot', 'brevo', 'instantly', 'resend', 'sendgrid', 'customerio', 'mailgun'] as const;
 /** Our own sending is not in the list of exports, because its marks mean nothing anywhere else. */
 export type Platform = (typeof PLATFORMS)[number] | 'gr8r';
-export const PLATFORM_NAMES: Record<Platform, string> = { gr8r: 'Gr8r', html: 'Plain HTML', mailchimp: 'Mailchimp', klaviyo: 'Klaviyo', hubspot: 'HubSpot', brevo: 'Brevo', instantly: 'Instantly', resend: 'Resend', sendgrid: 'SendGrid', customerio: 'Customer.io', mailgun: 'Mailgun' };
+export const PLATFORM_NAMES: Record<Platform, string> = { gr8r: 'Letterplate', html: 'Plain HTML', mailchimp: 'Mailchimp', klaviyo: 'Klaviyo', hubspot: 'HubSpot', brevo: 'Brevo', instantly: 'Instantly', resend: 'Resend', sendgrid: 'SendGrid', customerio: 'Customer.io', mailgun: 'Mailgun' };
 type Field = (field: string, fallback: string) => string;
 const camel = (s: string) => s.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()), q = (s: string) => s.replace(/['"\\]/g, '');
 interface Dialect { field: Field; links: Partial<Record<TagId, string>>; when?: (tag: string, is: string | undefined, inner: string) => string }

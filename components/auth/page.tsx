@@ -8,8 +8,8 @@ import { useApplyTheme } from '@/lib/client/theme';
 import { preview } from '@/lib/email/templates/meta';
 import { passwordProblem } from '@/lib/password';
 import { DemoButton } from '../demo';
-import { Logo } from '../layout/logo';
-import { Heat } from '../site/heat';
+import { Credit, Logo, NAME } from '../layout/logo';
+import { Post } from '../site/post';
 import { Stroke } from '../site/edge';
 import { Paper } from '../site/paper';
 import { Toasts } from '../ui';
@@ -20,16 +20,16 @@ async function land(router: ReturnType<typeof useRouter>, to: string, first: boo
 /** Four designs on the drawing board, as on the home page: from the left, from the top and how wide, in percent of the board, and how high for its width. The last one lies on top. */
 const BOARD: [string, number, number, number, string][] = [['agency-newsletter', 62, -7, 33, '3/4'], ['weekly-digest', 4, 56, 33, '3/4'], ['event-invitation', 66, 53, 29, '3/4'], ['product-announcement', 27, 17, 42, '4/5']];
 function Board() {
-  return <aside aria-hidden className="relative isolate overflow-clip border-l border-line max-lg:hidden"><Paper cells={[['fine', -2, 1], ['hatch', 1, 3], ['fine', 0, 5], ['lit', -3, 0]]} /><Heat quiet={.5} /><div className="sticky top-0 h-dvh min-h-[620px]">{BOARD.map(([id, x, y, w, shape], i) => <div key={id} className="rise absolute" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, '--n': i } as CSSProperties}><div className={`edge mat ${i === 3 ? '' : 'quiet'}`}><Stroke /><div className="pinned" style={{ aspectRatio: shape }}><img src={preview(id)} alt="" width={840} height={1500} /></div></div></div>)}</div></aside>;
+  return <aside aria-hidden className="relative isolate overflow-clip border-l border-line max-lg:hidden"><Paper cells={[['fine', -2, 1], ['hatch', 1, 3], ['fine', 0, 5], ['lit', -3, 0]]} /><Post /><div className="sticky top-0 h-dvh min-h-[620px]">{BOARD.map(([id, x, y, w, shape], i) => <div key={id} className="rise absolute" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, '--n': i } as CSSProperties}><div className={`edge mat ${i === 3 ? '' : 'quiet'}`}><Stroke /><div className="pinned" style={{ aspectRatio: shape }}><img src={preview(id)} alt="" width={840} height={1500} /></div></div></div>)}</div></aside>;
 }
 /** The door between the website and the app. It looks like the website, because most people come from there. */
 export function AuthFrame({ children }: { children: ReactNode }) {
   useEffect(() => { void boot(); }, []); useApplyTheme();
-  return <div className="site bare grid min-h-dvh overflow-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"><div className="absolute inset-0 -z-[1] lg:hidden"><Paper cells={[['fine', -2, 1], ['hatch', 1, 0]]} /></div><div className="flex min-w-0 flex-col px-5 sm:px-8"><header className="py-5"><Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-medium tracking-[-0.03em]">Gr8r Email Studio</span></Link></header>
+  return <div className="site bare grid min-h-dvh overflow-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"><div className="absolute inset-0 -z-[1] lg:hidden"><Paper cells={[['fine', -2, 1], ['hatch', 1, 0]]} /></div><div className="flex min-w-0 flex-col px-5 sm:px-8"><header className="py-5"><Link href="/?site=1" aria-label={`${NAME}, start page`} className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-medium tracking-[-0.03em]">{NAME}</span></Link></header>
     <main id="main" className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-6">{children}</main>
-    <nav aria-label="Rules and help" className="flex flex-wrap gap-x-5 gap-y-1 py-4 text-sm text-muted">{[['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/contact', 'Contact']].map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</nav></div><Board /><Toasts /></div>;
+    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 py-4 text-sm"><nav aria-label="Rules and help" className="flex flex-wrap gap-x-5 gap-y-1 text-muted">{[['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/contact', 'Contact']].map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</nav><Credit /></div></div><Board /><Toasts /></div>;
 }
-export const Title = ({ children, note }: { children: ReactNode; note?: ReactNode }) => <><h1 className="text-[32px] leading-9 font-medium tracking-[-0.045em] text-balance">{children}</h1>{note && <p className="mt-2.5 text-[15px] leading-6 text-muted">{note}</p>}</>;
+export const Title = ({ children, note }: { children: ReactNode; note?: ReactNode }) => <><h1 className="text-[32px] leading-9 font-medium tracking-[-0.045em] text-balance">{children}</h1>{note && <p className="mt-2.5 site-p">{note}</p>}</>;
 const Note = ({ children }: { children: ReactNode }) => <div role="alert" className="mt-6 rounded-lg border border-note-line bg-note p-3.5 text-sm text-note-ink">{children}</div>;
 const WHY: Record<string, string> = { cancelled: 'Google sign in was cancelled. Nothing happened to your account.', unverified: 'Google has not confirmed that address. Use a code by email instead.', suspended: 'This account is suspended. Write to us to find out why.', closed: 'New accounts are closed at the moment.', temporary: 'This is a test account. It does not open here.', expired: 'That took too long. Try again.' };
 /** What every page here says when there is nothing to sign in to, or when somebody is signed in already. */

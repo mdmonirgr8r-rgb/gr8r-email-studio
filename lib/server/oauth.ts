@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { blocked, entitle, keyUser, limits, sha, userCols, type User } from './auth';
 import { q } from './db';
 import { HttpError } from './http';
-/** A small OAuth 2.1 server for one resource: the Email Studio MCP endpoint. Public clients, PKCE only, tokens stored as hashes. */
+/** A small OAuth 2.1 server for one resource: the Letterplate MCP endpoint. Public clients, PKCE only, tokens stored as hashes. */
 export const RESOURCE = '/api/mcp/email', newToken = (p: string) => `${p}_${randomBytes(32).toString('base64url')}`;
 /** Web addresses on https, this computer, or the private scheme of a desktop app. */
 export const goodRedirect = (v: string) => { try { const u = new URL(v); if (u.hash) return false; if (u.protocol === 'https:') return true; if (u.protocol === 'http:') return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname); return /^[a-z][a-z0-9+.-]{2,}:$/.test(u.protocol) && !/^(javascript|data|vbscript|file|blob|about|ftp|ws|wss):$/.test(u.protocol); } catch { return false; } };

@@ -16,7 +16,7 @@ const saved = async (p: P) => { await p.waitForTimeout(60); await p.locator('[da
 test('New email: eleven ways in one dialog, and two kinds of file', async () => {
   const { p } = await signed(); await p.goto('/app'); await p.getByRole('button', { name: 'New email' }).first().click(); const d = p.getByRole('dialog', { name: 'New email' });
   for (const n of ['Blank email', 'Choose a template', 'Generate with AI', 'Curated Weekly Digest', 'Company Announcement', 'Minimal Discount Campaign', 'Product Announcement', 'Order Confirmation', 'Minimal Welcome', 'Import HTML', 'Import design file']) await d.getByRole('button', { name: new RegExp(`^${n} `) }).waitFor(); await axe(p, 'dialog');
-  await d.locator('input[accept=".json"]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"no":1}') }); await d.getByRole('alert').getByText(/not a Gr8r Email Studio design file/).waitFor();
+  await d.locator('input[accept=".json"]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"no":1}') }); await d.getByRole('alert').getByText(/not a Letterplate design file/).waitFor();
   await d.locator('input[accept=".html,.htm"]').setInputFiles({ name: 'spring.html', mimeType: 'text/html', buffer: Buffer.from('<html><body><p>From a file</p></body></html>') }); await p.waitForURL(/editor\/([\da-f-]{36}|local-)/); await p.locator('#em-page').getByText('From a file').waitFor();
   await p.goto('/emails'); await p.getByRole('button', { name: 'New email' }).first().click(); await p.getByRole('button', { name: 'Choose a template' }).click(); await p.waitForURL(/templates/); assert.equal(await p.getByRole('dialog', { name: 'New email' }).isVisible(), false); await p.context().close();
 });

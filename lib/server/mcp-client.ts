@@ -12,7 +12,7 @@ interface Secret { key?: string; header?: string; client?: never; tokens?: never
 class Store implements OAuthClientProvider {
   to: URL | null = null; private s: Secret; constructor(private c: Conn, private origin: string, private interactive: boolean) { this.s = secretOf<Secret>(c); }
   private put(p: Partial<Secret>) { this.s = { ...this.s, ...p }; return setSecret(this.c, this.s).then(() => {}); }
-  get redirectUrl() { return `${this.origin}/api/email/connections/callback`; } get clientMetadata() { return { client_name: 'Gr8r Email Studio', redirect_uris: [this.redirectUrl], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }; }
+  get redirectUrl() { return `${this.origin}/api/email/connections/callback`; } get clientMetadata() { return { client_name: 'Letterplate', redirect_uris: [this.redirectUrl], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' }; }
   async state() { const state = `${this.c.id}.${randomBytes(24).toString('base64url')}`; await this.put({ state }); return state; }
   clientInformation() { return this.s.client; } saveClientInformation(client: never) { return this.put({ client }); } tokens() { return this.s.tokens; } saveTokens(tokens: never) { return this.put({ tokens }); }
   redirectToAuthorization(u: URL) { if (!this.interactive) throw new HttpError(409, `${this.c.name} needs you to sign in again. Open Integrations and choose Sign in.`, 'reconnect'); if (u.protocol !== 'https:' && process.env.ALLOW_PRIVATE_HOSTS !== '1') throw new HttpError(400, 'The sign in page of that server is not on https.', 'invalid'); this.to = u; }

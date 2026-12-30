@@ -10,6 +10,7 @@ import { NewEmail } from './new-email';
 import { SignInDialog } from '../auth/dialog';
 import Link from 'next/link';
 import { isEditor, SAMPLE } from './nav-items';
+import { Credit } from './logo';
 import { Drawer, Side, SIDE_FIRST } from './side';
 import { TopBar } from './top-bar';
 /** Browser mode, said once and in plain words. Nothing pretends to be saved in an account while it is on. */
@@ -21,7 +22,7 @@ const Notices = () => { const l = app.use((s) => s.site.notices), shut = local.u
 /** Stands on every page of the sample workspace, the editor included. */
 const SampleMode = () => { const [busy, setBusy] = useState(''), path = usePathname(), go = async (w: 'leave' | 'remove') => { setBusy(w); if (!(await sampleWorkspace(w))) setBusy(''); }, b = 'rounded px-1.5 py-0.5 font-medium underline underline-offset-2 hover:no-underline disabled:opacity-50'; return <div role="region" aria-label="Sample data" className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-0.5 border-b border-note-line bg-note px-4 py-1.5 text-xs text-note-ink md:h-7 md:flex-nowrap md:py-0"><I n="info" size={14} /><span className="mr-2 ml-1 md:truncate"><b className="font-semibold">Sample data.</b> Everything here is invented, and nothing is ever sent.</span>{SAMPLE.map(([h, l]) => <Link key={h} href={h} aria-current={path === h.split('?')[0] ? 'page' : undefined} className={`${b} max-lg:hidden`}>{l}</Link>)}<span className="flex-1" /><button className={b} disabled={!!busy} onClick={() => void go('leave')}>{busy === 'leave' ? 'Leaving' : 'Back to my workspace'}</button><button className={b} disabled={!!busy} onClick={() => void go('remove')}>{busy === 'remove' ? 'Removing' : 'Remove sample data'}</button></div>; };
 const FOOT = [['/pricing', 'Pricing'], ['/help', 'Help'], ['/terms', 'Terms'], ['/privacy', 'Privacy']] as const;
-const Foot = () => <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-5 text-xs text-muted"><span className="mr-auto">Gr8r Email Studio</span>{FOOT.map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</footer>;
+const Foot = () => <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-5 text-xs text-muted"><Credit className="mr-auto" />{FOOT.map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</footer>;
 /** One frame for the whole application: a sidebar with everything, a slim bar with search and the account, and one width for every page. The editor brings its own bar and takes the full window. */
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { boot(); }, []); useApplyTheme();

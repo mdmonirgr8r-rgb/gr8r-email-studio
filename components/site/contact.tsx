@@ -11,5 +11,5 @@ export function ContactForm({ topic = 'help', name = '', email = '' }: { topic?:
     <div><label htmlFor="c-topic" className="label !text-sm">What is it about?</label><select id="c-topic" name="topic" className="field" defaultValue={topic in TOPICS ? topic : 'help'}>{Object.entries(TOPICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
     <div><label htmlFor="c-body" className="label !text-sm">Your message</label><textarea id="c-body" name="body" className="field" rows={7} required minLength={10} maxLength={5000} aria-describedby="c-hint" /><p id="c-hint" className="mt-1.5 text-sm text-muted">Never send a password or a key.</p></div>
     <div aria-hidden className="absolute -left-[9999px]"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-    {bad && <p role="alert" className="text-bad">{bad}</p>}<button className="btn btn-dark !h-11 justify-self-start !px-5 !text-[15px]" disabled={busy}>{busy ? 'Sending' : 'Send message'}</button></form>;
+    {bad && <p role="alert" className="text-bad">{bad}</p>}<button className="btn btn-dark justify-self-start" disabled={busy}>{busy ? 'Sending' : 'Send message'}</button></form>;
 }

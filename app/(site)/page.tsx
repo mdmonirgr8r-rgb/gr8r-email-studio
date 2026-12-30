@@ -7,7 +7,7 @@ import { content } from '@/lib/server/content';
 import { site } from '@/lib/server/site';
 import { meta } from '@/lib/site/meta';
 import { PRICES } from '@/lib/plans';
-export const metadata = meta({ title: 'Gr8r Email Studio: design emails that hold up in Outlook too', bare: true, path: '/', description: 'A visual email editor with 50 designed templates. See how Gmail, Apple Mail and Outlook show your email before anyone gets it. Free to start, no account needed.' });
+export const metadata = meta({ title: 'Letterplate: design emails that hold up in Outlook too', bare: true, path: '/', description: 'A visual email editor with 50 designed templates. See how Gmail, Apple Mail and Outlook show your email before anyone gets it. Free to start, no account needed.' });
 export default async function Page() {
   const [c, s] = await Promise.all([content(), site().catch(() => null)]), hidden = s?.hidden ?? [];
   return <><Hero title={c.home.title} lead={c.home.lead} /><Steps /><Collage hidden={hidden} /><Glass /><Checks /><Layers /><Canvas /><Export /><Platforms /><Prompt ours={!!s?.ai} /><Flow /><Library hidden={hidden} />

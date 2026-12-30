@@ -11,7 +11,7 @@ import { Wait } from '../wait';
 import { Mark } from './connections';
 import { SignIn } from './shared';
 interface Options { audiences: { id: string; name: string; note?: string }[]; senders: { id: string; name: string; email: string }[] | null }
-/** The lists of one platform, read from it when the page opens. Nothing is copied into Gr8r. */
+/** The lists of one platform, read from it when the page opens. Nothing is copied into Letterplate. */
 function Lists({ c }: { c: Connection }) {
   const [o, setO] = useState<Options | null>(null), [bad, setBad] = useState(''), get = () => { setBad(''); setO(null); api<Options>(`email/connections/${c.id}/options`).then(setO, (e) => setBad((e as Error).message)); }; useEffect(get, [c.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const info = senderInfo(c.provider);
@@ -21,6 +21,6 @@ function Lists({ c }: { c: Connection }) {
 /** Lists on platforms that the person connected. They stay there, and a campaign can still go to them. */
 export function PlatformLists() {
   const user = app.use((s) => s.user), ready = app.use((s) => s.ready), all = data.use((s) => s.connections), l = all?.filter((c) => c.kind === 'send'); useEffect(() => { if (user) void load('connections'); }, [user]);
-  return <><p className="mb-4 max-w-[60ch] text-sm text-muted">These lists live on platforms you connected. Gr8r only reads them, and nothing is copied.</p>
+  return <><p className="mb-4 max-w-[60ch] text-sm text-muted">These lists live on platforms you connected. Letterplate only reads them, and nothing is copied.</p>
     {!ready || (user && !l) ? <Wait k="connections" /> : !user ? <SignIn>Lists come from a connected platform, and connections are kept in your account.</SignIn> : l!.length ? <div className="grid gap-4">{l!.map((c) => <Lists key={c.id} c={c} />)}</div> : <Empty icon="users" title="No platform is connected">Connect the one that holds your contacts, and its lists show up here.<span className="mt-3 block"><Link href="/sending" className="btn btn-dark btn-sm">See sending platforms</Link></span></Empty>}</>;
 }

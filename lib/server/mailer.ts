@@ -43,4 +43,4 @@ const resend: Mailer = {
 };
 /** The service that is set up on this server, or null. Without one the rest of the site works as before. */
 export const mailer = (): Mailer | null => (key() && (process.env.SEND_PROVIDER ?? 'resend') === 'resend' ? resend : null);
-export const needMailer = () => { const m = mailer(); if (!m) throw new HttpError(503, 'Sending with Gr8r is not switched on yet. You can send through a platform of your own under Integrations.', 'not_configured'); return m; };
+export const needMailer = () => { const m = mailer(); if (!m) throw new HttpError(503, 'Sending with Letterplate is not switched on yet. You can send through a platform of your own under Integrations.', 'not_configured'); return m; };

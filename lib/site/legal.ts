@@ -2,7 +2,7 @@
 export const LEGAL = {
   terms: { path: '/terms', name: 'Terms', title: 'Terms of service', heads: ['Who we are', 'Your account', 'What you may send', 'Your content', 'Templates and licenses', 'Payment and cancellation', 'Liability', 'Changes to these terms', 'Law and disputes'] },
   privacy: { path: '/privacy', name: 'Privacy', title: 'Privacy policy', heads: ['Who is responsible', 'What we store', 'Why we store it', 'Companies that process data for us', 'How long we keep it', 'Cookies and browser storage', 'Your rights', 'How to reach us'] },
-  refunds: { path: '/refunds', name: 'Refunds', title: 'Refund policy', heads: ['When you can get your money back', 'Gr8r Pro', 'Templates of creators', 'How to ask for a refund', 'How long it takes'] },
+  refunds: { path: '/refunds', name: 'Refunds', title: 'Refund policy', heads: ['When you can get your money back', 'Letterplate Pro', 'Templates of creators', 'How to ask for a refund', 'How long it takes'] },
   cookies: { path: '/cookies', name: 'Cookies', title: 'Cookie policy', heads: ['What a cookie is', 'Cookies that the site needs', 'What is kept in your browser', 'How to delete them'] },
   license: { path: '/template-license', name: 'Template license', title: 'Template license', heads: ['What you may do with a template', 'What you may not do', 'Standard license', 'Extended license', 'Pictures and fonts', 'When a license ends'] },
   creators: { path: '/creator-agreement', name: 'Creator agreement', title: 'Creator agreement', heads: ['Who can sell', 'What you confirm about your work', 'What we may do with it', 'Your share and when it is paid', 'Refunds and disputes', 'Taxes', 'Taking a template down', 'Ending the agreement'] },

@@ -7,7 +7,7 @@ export const PRICES: Prices = { pro: 19, team: 15, seats: 3, year: 0, mail: 0, j
 /** What somebody can buy on top of Pro, for the month they are in. */
 export const PACK = { mail: { size: 1000, name: 'emails' }, jobs: { size: 100, name: 'jobs of the assistant' } } as const;
 export type PackKind = keyof typeof PACK;
-/** Email Studio limits. Checked on the server when a template is opened, a file is exported or a campaign is sent. */
+/** Letterplate limits. Checked on the server when a template is opened, a file is exported or a campaign is sent. */
 export interface EmailLimits { premium: boolean; formats: readonly string[]; kits: number; blocks: number; advanced: boolean; campaigns: boolean; storage: number; /** Jobs of the built in assistant in a month. */ ai: number; /** Emails that our own sending takes in a month. */ sends: number }
 export const EMAIL_LIMITS: Record<Plan, EmailLimits> = {
   free: { premium: false, formats: ['html', 'text', 'json'], kits: 1, blocks: 20, advanced: false, campaigns: false, storage: 50e6, ai: 20, sends: 0 },

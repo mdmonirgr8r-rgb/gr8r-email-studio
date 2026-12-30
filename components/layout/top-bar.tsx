@@ -20,7 +20,7 @@ const item = 'flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left tex
 export function TopBar() {
   return <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-canvas pr-2 pl-2 sm:pr-4 md:pl-6 lg:pl-8">
     <button className="btn btn-ghost btn-icon md:hidden" aria-label="Open navigation" onClick={() => app.set({ drawer: true })}><I n="menu" size={18} /></button>
-    <Link href="/app" className="flex shrink-0 items-center rounded-md md:hidden" aria-label="Gr8r Email Studio home"><Logo size={24} /></Link>
+    <Link href="/app" className="flex shrink-0 items-center rounded-md md:hidden" aria-label="Letterplate home"><Logo size={24} /></Link>
     <Search /><div className="ml-auto flex shrink-0 items-center gap-1"><Notifications /><Profile /></div>
   </header>;
 }

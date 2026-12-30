@@ -7,16 +7,16 @@ import { useApplyTheme } from '@/lib/client/theme';
 import { reaches, RIGHTS, type Rank, type Right } from '@/lib/share';
 import { SignInDialog } from '../auth/dialog';
 import { Confirm } from '../confirm';
-import { Logo } from '../layout/logo';
+import { Credit, Logo, NAME } from '../layout/logo';
 import { Tip } from '../tip';
 import { I, Modal, Segmented, Toasts } from '../ui';
 import { Standing, Verdict, type Decision } from './live';
 /* What people see who get a link or an invitation. It has no menu of the app, and nothing in it can change the email. */
 const again = () => location.reload();
 function Frame({ children }: { children: React.ReactNode }) { useEffect(() => { void boot(); }, []); useApplyTheme(); return <>{children}<SignInDialog /><Toasts /><Confirm /><Tip /></>; }
-const Made = () => <Link href="/" className="font-medium text-ink underline-offset-2 hover:underline">Gr8r Email Studio</Link>;
+const Made = () => <Link href="/" className="font-medium text-ink underline-offset-2 hover:underline">{NAME}</Link>;
 /** A page with one message and the way on. */
-export function Plain({ title, children, more }: { title: string; children: React.ReactNode; more?: React.ReactNode }) { return <Frame><div className="flex min-h-dvh flex-col"><main id="main" className="grid flex-1 place-items-center p-6"><div className="w-full max-w-[400px]"><Logo /><h1 className="mt-8 text-2xl font-semibold tracking-[-0.02em]">{title}</h1><div className="mt-2 text-[15px] leading-6 text-muted">{children}</div>{more}</div></main><p className="p-4 text-center text-xs text-muted">Shared with <Made /></p></div></Frame>; }
+export function Plain({ title, children, more }: { title: string; children: React.ReactNode; more?: React.ReactNode }) { return <Frame><div className="flex min-h-dvh flex-col"><main id="main" className="grid flex-1 place-items-center p-6"><div className="w-full max-w-[400px]"><Logo /><h1 className="mt-8 text-2xl font-semibold tracking-[-0.02em]">{title}</h1><div className="mt-2 text-[15px] leading-6 text-muted">{children}</div>{more}</div></main><p className="flex flex-wrap items-center justify-center gap-x-4 p-4 text-xs text-muted"><span>Shared with <Made /></span><Credit /></p></div></Frame>; }
 /** Asks the owner. Signing in happens in between, and what was written stays. */
 function Access({ k, start = 'view', onSent, roles = ['view', 'comment', 'edit'] }: { k: string; start?: Right; roles?: Right[]; onSent?: () => void }) {
   const [role, setRole] = useState<Right>(start), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState(false);
@@ -43,7 +43,7 @@ export function Viewer({ k, name, by, role, copy, visitor, id }: { k: string; na
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2"><div className="min-w-0 flex-1 basis-[160px]"><h1 className="truncate text-sm font-semibold">{name}</h1><p className="truncate text-xs text-muted">From {by}</p></div>
       <div className="flex items-center gap-2"><Segmented label="Screen size" className="max-sm:!hidden" value={w} options={[['d', 'Desktop'], ['m', 'Phone']]} onChange={setW} /><Segmented label="Color mode" value={dark ? 'dark' : 'light'} options={[['light', 'Light'], ['dark', 'Dark']]} onChange={(v) => setDark(v === 'dark')} />{copy && <button className="btn btn-line btn-sm !h-8" disabled={busy} onClick={() => void html()}><I n="copy" size={14} /><span className="max-sm:sr-only">Copy HTML</span></button>}{id && !visitor ? <Link className="btn btn-dark btn-sm !h-8" href={`/editor/${id}`}>Edit</Link> : <button className="btn btn-ghost btn-sm !h-8 max-sm:hidden" onClick={() => setAsk(true)}>Request access</button>}</div></header>
     <main id="main" className={`flex min-h-0 flex-1 flex-col ${talk ? 'lg:flex-row' : ''}`}><div className={`flex justify-center bg-subtle sm:p-6 ${talk ? 'h-[72dvh] lg:h-auto lg:flex-1' : 'min-h-0 flex-1'}`}><iframe key={String(dark)} title={`Email: ${name}`} src={`/e/${k}?${[visitor && 'as=visitor', dark && 'dark'].filter(Boolean).join('&')}`} className="h-full w-full border-line bg-white transition-[max-width] duration-200 sm:rounded-lg sm:border" style={{ maxWidth: w === 'm' ? 375 : 960 }} /></div>{talk && <Talk k={k} q={q} />}</main>
-    <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs text-muted"><p>Made with <Made /></p><Link href="/contact" className="underline-offset-2 hover:underline">Report this page</Link></footer></div>
+    <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs text-muted"><p className="flex flex-wrap items-center gap-x-4"><span>Made with <Made /></span><Credit className="max-sm:hidden" /></p><Link href="/contact" className="underline-offset-2 hover:underline">Report this page</Link></footer></div>
     <Modal open={ask} onClose={() => setAsk(false)} title="Request access">{ask && <><p className="text-sm text-muted">{by} decides who can comment on this email or change it.</p><Access k={k} start="edit" roles={talk ? ['edit'] : ['comment', 'edit']} /></>}</Modal></Frame>;
 }
 function Talk({ k, q }: { k: string; q: string }) {

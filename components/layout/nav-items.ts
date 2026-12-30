@@ -6,7 +6,7 @@ export const SELL: Place = ['/creator', 'Sell templates', 'store'], TEAM: Place 
 export const BRAND: readonly Place[] = [['/brand', 'Brand kit', 'palette'], ['/blocks', 'Saved blocks', 'bookmark'], ['/assets', 'Assets', 'image']];
 export const MANAGE: readonly Place[] = [['/audience', 'Audience', 'user'], ['/reports', 'Reports', 'bar-chart'], ['/connections', 'Integrations', 'plug']];
 export const END: readonly Place[] = [['/support', 'Help', 'info'], ['/account', 'Settings', 'settings']];
-/** Everything that Gr8r is connected to, as tabs of one page. */
+/** Everything that Letterplate is connected to, as tabs of one page. */
 export const PLUGS: readonly Place[] = [['/connections', 'Integrations', 'plug'], ['/sending', 'Sending platforms', 'server'], ['/delivery', 'Delivery settings', 'shield']];
 /** Everything about the account, as tabs of one page. */
 export const SETTINGS: readonly Place[] = [['/account', 'Account', 'settings'], ['/billing', 'Billing', 'crown'], ['/notifications', 'Notifications', 'mail'], ['/usage', 'AI usage', 'ai-sparkle']];

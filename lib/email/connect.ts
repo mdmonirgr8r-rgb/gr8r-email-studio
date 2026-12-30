@@ -33,7 +33,7 @@ export const SENDERS: SendInfo[] = [
   { id: 'mailgun', name: 'Mailgun', note: 'Stored templates, tests and mailing lists.', keys: 'https://app.mailgun.com/settings/api_security', help: 'Use an account key, or a sending key together with the domain it belongs to.', fields: [key(''), { id: 'domain', label: 'Sending domain', placeholder: 'mail.brand.com' }, region('United States', 'Europe')], ...all, preheader: false, limits: 'Mailgun keeps no drafts, so nothing reaches it before you approve the send. It schedules up to 3 days ahead.' },
 ];
 /** Our own sending. It is not in the list of platforms, because there is nothing to connect. */
-export const HOUSE: SendInfo = { id: 'gr8r', name: 'Gr8r', note: 'Sends to your own audience, with unsubscribing, bounces and reports built in.', keys: '', help: '', fields: [], ...all, template: false };
+export const HOUSE: SendInfo = { id: 'gr8r', name: 'Letterplate', note: 'Sends to your own audience, with unsubscribing, bounces and reports built in.', keys: '', help: '', fields: [], ...all, template: false };
 export const senderInfo = (id: string) => (id === 'gr8r' ? HOUSE : SENDERS.find((s) => s.id === id)); export const aiInfo = (id: string) => AI.find((s) => s.id === id);
 export interface McpTool { name: string; title?: string; description?: string; readOnly: boolean; destructive: boolean; on: boolean; schema: Record<string, unknown> }
 /** Developer documentation of each service. */
