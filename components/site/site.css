@@ -74,7 +74,7 @@ html:has(.site) { color-scheme: dark; background: #0c0c0c; } body:has(.site) { b
 
 /* The canvas that the tour travels over. */
 .tour-stage { position: relative; overflow: hidden; background: radial-gradient(#26262a 1px, transparent 1px) 50% 50% / 20px 20px #101012; touch-action: pan-y; cursor: grab; } .tour-stage:active { cursor: grabbing; }
-.tour-plane { position: absolute; inset: 0; } .tour-plane figure { position: absolute; width: 86%; transition: opacity 500ms; } .tour-plane figure[data-on='false'] { opacity: .45; } .tour-plane img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid #2c2c31; -webkit-user-drag: none; user-select: none; } .tour-plane figure[data-on='true'] img { outline: 2px solid #fe370b; }
+.tour-plane { --all: .31; position: absolute; inset: 0; } @media (min-width: 1024px) { .tour-plane { --all: .43; inset: 0 14%; } } .tour-plane figure { position: absolute; width: 86%; transition: opacity 500ms; } .tour-plane figure[data-on='false'] { opacity: .45; } .tour-plane img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid #2c2c31; -webkit-user-drag: none; user-select: none; } .tour-plane figure[data-on='true'] img { outline: 2px solid #fe370b; }
 
 /* Lines that carry something from one place to the next. */
 .wire { fill: none; stroke: #34343b; } .wire-hot { fill: none; stroke-dasharray: 26 220; animation: wire 3.2s linear 2; animation-play-state: paused; } .steps:hover .wire-hot { animation-play-state: running; animation-iteration-count: infinite; } @keyframes wire { from { stroke-dashoffset: 246; } to { stroke-dashoffset: 0; } }

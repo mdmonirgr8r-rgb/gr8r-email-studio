@@ -24,7 +24,7 @@ function Board() {
 /** The door between the website and the app. It looks like the website, because most people come from there. */
 export function AuthFrame({ children }: { children: ReactNode }) {
   useEffect(() => { void boot(); }, []); useApplyTheme();
-  return <div className="site relative isolate grid min-h-dvh overflow-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"><div className="lg:hidden"><Paper cells={[['fine', -2.5, 1], ['hatch', 1.5, 0]]} /></div><div className="flex min-w-0 flex-col px-5 sm:px-8"><header className="py-5"><Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-medium tracking-[-0.03em]">Gr8r Email Studio</span></Link></header>
+  return <div className="site relative isolate grid min-h-dvh overflow-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"><div className="absolute inset-0 -z-[1] lg:hidden"><Paper cells={[['fine', -2.5, 1], ['hatch', 1.5, 0]]} /></div><div className="flex min-w-0 flex-col px-5 sm:px-8"><header className="py-5"><Link href="/?site=1" aria-label="Gr8r Email Studio, start page" className="inline-flex items-center gap-2.5 rounded-md"><Logo size={28} /><span className="text-base font-medium tracking-[-0.03em]">Gr8r Email Studio</span></Link></header>
     <main id="main" className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-6">{children}</main>
     <nav aria-label="Rules and help" className="flex flex-wrap gap-x-5 gap-y-1 py-4 text-sm text-muted">{[['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/contact', 'Contact']].map(([h, l]) => <Link key={h} href={h} className="py-1 hover:text-ink">{l}</Link>)}</nav></div><Board /><Toasts /></div>;
 }
