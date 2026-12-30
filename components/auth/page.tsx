@@ -10,6 +10,7 @@ import { passwordProblem } from '@/lib/password';
 import { DemoButton } from '../demo';
 import { Logo } from '../layout/logo';
 import { Heat } from '../site/heat';
+import { Stroke } from '../site/edge';
 import { Paper } from '../site/paper';
 import { Toasts } from '../ui';
 import { Bad, CodeField, FirstVisit, NewCode, PasswordField, Quiet, SignInBox, say, typed, useAgain, val, type Done } from './box';
@@ -19,7 +20,7 @@ async function land(router: ReturnType<typeof useRouter>, to: string, first: boo
 /** Four designs on the drawing board, as on the home page: from the left, from the top and how wide, in percent of the board, and how high for its width. The last one lies on top. */
 const BOARD: [string, number, number, number, string][] = [['agency-newsletter', 62, -7, 33, '3/4'], ['weekly-digest', 4, 56, 33, '3/4'], ['event-invitation', 66, 53, 29, '3/4'], ['product-announcement', 27, 17, 42, '4/5']];
 function Board() {
-  return <aside aria-hidden className="relative isolate overflow-clip border-l border-line max-lg:hidden"><Paper cells={[['fine', -1.5, 1], ['hatch', 1.5, 3], ['fine', 0.5, 5], ['lit', -2.5, 0]]} /><Heat quiet={.5} /><div className="sticky top-0 h-dvh min-h-[620px]">{BOARD.map(([id, x, y, w, shape], i) => <div key={id} className={`rise absolute ${i === 3 ? 'edge rounded-[4px] p-2' : ''}`} style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, '--n': i } as CSSProperties}><div className="pinned" style={{ aspectRatio: shape }}><img src={preview(id)} alt="" width={840} height={1500} /></div></div>)}</div></aside>;
+  return <aside aria-hidden className="relative isolate overflow-clip border-l border-line max-lg:hidden"><Paper cells={[['fine', -1.5, 1], ['hatch', 1.5, 3], ['fine', 0.5, 5], ['lit', -2.5, 0]]} /><Heat quiet={.5} /><div className="sticky top-0 h-dvh min-h-[620px]">{BOARD.map(([id, x, y, w, shape], i) => <div key={id} className="rise absolute" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, '--n': i } as CSSProperties}><div className={`edge mat ${i === 3 ? '' : 'quiet'}`}><Stroke /><div className="pinned" style={{ aspectRatio: shape }}><img src={preview(id)} alt="" width={840} height={1500} /></div></div></div>)}</div></aside>;
 }
 /** The door between the website and the app. It looks like the website, because most people come from there. */
 export function AuthFrame({ children }: { children: ReactNode }) {
