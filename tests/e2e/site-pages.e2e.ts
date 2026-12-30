@@ -1,0 +1,65 @@
+/** Every page behind the home page: the same grid, the same buttons and corners, enough sections, links that lead somewhere, and one way to everything through the menu and the footer. */
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { CATEGORIES, TEMPLATE_META } from '@/lib/email/templates/meta';
+import { HELP } from '@/lib/site/content';
+import { GUIDES } from '@/lib/site/guides';
+import { ALL_PAGES, KINDS, LEGAL_PAGES, PARTS, RULES_PAGE, SELL_PAGE } from '@/lib/site/map';
+import { fakes } from '../fakes';
+import { clip, file, png, setup } from './browser';
+import { root } from './helpers';
+type P = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+let f: Awaited<ReturnType<typeof fakes>>; const x = setup(async () => (f = await fakes()).env); after(async () => f?.stop());
+const PATHS = [...ALL_PAGES, ...KINDS, ...LEGAL_PAGES, SELL_PAGE, RULES_PAGE].map((q) => q.path).concat(`/blog/${GUIDES[0].slug}`, `/help/${HELP[0].slug}`, '/templates/magazine'), READING = /^\/(terms|privacy|refunds|cookies|template-license|creator-agreement|blog\/|help\/|status|templates\/magazine)/;
+/** Two windows share the list, so the round over all pages takes half the time. */
+const each = async (list: string[], o: object, work: (p: P, path: string) => Promise<void>) => { const rest = [...list], one = async () => { const p: P = await x.page(o); for (let path; (path = rest.shift());) { await p.goto(path); await work(p, path); } await p.context().close(); }; await Promise.all([one(), one()]); };
+const wide = (p: P) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test('every page stands in the grid of the home page: one title, several sections, square corners, two kinds of button, and everyone can use it', async () => {
+  const dark = new Set<string>(), line = new Set<string>();
+  await each(PATHS, {}, async (p, path) => {
+    const d = await p.evaluate(() => { const seen = (e: Element) => e.getBoundingClientRect().width > 0, all = [...document.querySelectorAll('.site *')].filter(seen), kind = (k: string) => all.filter((e) => e.matches(`.btn-${k}:not(:disabled)`)).map((e) => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.fontSize, c.backgroundColor, c.color].join(' '); }); return { h1: document.querySelectorAll('h1').length, rails: document.querySelectorAll('main .rail').length, sections: document.querySelectorAll('main section, main h2').length, round: all.filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0 && !e.closest('svg') && !e.matches('.lens-knob, .face, .phone, input[type=radio], input[type=range]')).map((e) => `${e.tagName}.${e.className}`.slice(0, 80)), dark: kind('dark'), line: kind('line'), sizes: [...new Set([...document.querySelectorAll('main p')].filter((e) => seen(e) && !e.closest('.live, .mail, .edge, form, [role=note], .sr-only')).map((e) => getComputedStyle(e).fontSize).filter((v) => parseFloat(v) < 40))] }; });
+    assert.equal(d.h1, 1, `${path}: one title`); assert.ok(d.rails >= 3, `${path}: ${d.rails} bands`); assert.ok(d.sections >= (READING.test(path) ? 3 : 5), `${path}: ${d.sections} sections`); assert.deepEqual(d.round, [], `${path}: round corners`); assert.deepEqual(d.sizes.filter((s: string) => !['17px', '14px'].includes(s)), [], `${path}: sizes of paragraphs`); d.dark.forEach((b: string) => dark.add(b)); d.line.forEach((b: string) => line.add(b));
+    await p.addScriptTag({ path: join(root, 'node_modules/axe-core/axe.min.js') }); const v = await p.evaluate(() => (window as P).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then((r: P) => r.violations.map((q: P) => `${q.id}: ${q.nodes.slice(0, 3).map((n: P) => n.target.join(' ')).join(', ')}`))); assert.deepEqual(v, [], path);
+  });
+  assert.equal(dark.size, 1, [...dark].join(' | ')); assert.equal(line.size, 1, [...line].join(' | ')); assert.deepEqual(x.errors, []);
+});
+test('no page moves sideways or leaves a hole in a grid, from a small phone to a wide screen', async () => {
+  await each(PATHS, { viewport: { width: 320, height: 720 } }, async (p, path) => { for (const width of [320, 390, 768, 1024, 1920]) { await p.setViewportSize({ width, height: 800 }); assert.ok(await wide(p) <= 0, `${path} at ${width}: ${await wide(p)} px too wide`); const holes = await p.evaluate(() => [...document.querySelectorAll('.mesh, .shelf')].filter((m) => { const r = m.getBoundingClientRect(), full = [...m.children].reduce((n, e) => { const b = e.getBoundingClientRect(); return n + b.width * b.height; }, 0); return r.width && full / (r.width * r.height) < .96 && getComputedStyle(m, '::after').content === 'none'; }).map((m) => m.closest('section')?.getAttribute('aria-labelledby'))); assert.deepEqual(holes, [], `${path} at ${width}: a hole`); } });
+});
+test('every link on the website leads to a page, and every link to a part of a page finds it', async () => {
+  const from = new Map<string, string>(), ids = new Map<string, string>(); for (const path of ['/', ...PATHS]) { const h = await (await fetch(x.base + path)).text(); ids.set(path, h); for (const [, to] of h.matchAll(/<a [^>]*?href="(\/[^"]*|#[^"]*)"/g)) from.set(to[0] === '#' ? path + to : to.replace(/&amp;/g, '&'), path); }
+  const list = [...from], work = async () => { for (let e; (e = list.pop());) { const [to, by] = e, [path, id] = to.split('#'), r = await fetch(x.base + path, { redirect: 'manual' }); assert.ok(r.status < 400, `${to} on ${by}: ${r.status}`); const h = ids.get(path); /* The app draws its parts in the browser, so only the website can be asked here. */ if (id && h) assert.ok(h.includes(`id="${id}"`), `${to} on ${by}: no such part`); } }; assert.ok(list.length > 90, String(list.length)); await Promise.all([1, 2, 3, 4].map(work));
+});
+test('the menu shows the whole product: three panels, with the pointer and with the keys', async () => {
+  const p: P = await x.page(), nav = p.getByRole('navigation', { name: 'Main' }), open = (n: string) => nav.getByRole('button', { name: n }), links = () => nav.locator('.mega a').evaluateAll((l: HTMLAnchorElement[]) => l.map((a) => a.getAttribute('href'))); await p.goto('/pricing');
+  await open('Product').click(); const a = await links(); for (const q of Object.values(PARTS)) assert.ok(a.includes(q.path), q.path); assert.ok(a.includes('/features')); await open('Templates').click(); const b = await links(); for (const k of KINDS) assert.ok(b.includes(k.path), k.path); assert.equal(await open('Product').getAttribute('aria-expanded'), 'false', 'one panel at a time');
+  await p.keyboard.press('Escape'); assert.equal(await nav.locator('.mega').count(), 0); await open('Resources').focus(); await p.keyboard.press('Enter'); const c = await links(); for (const q of ['/for/agencies', '/blog', '/help', '/compatibility', '/about', '/security', '/press', '/status']) assert.ok(c.includes(q), q); await nav.getByRole('link', { name: /^Security/ }).click(); await p.waitForURL('**/security'); await p.waitForFunction(() => !document.querySelector('.mega')); /* It closes behind you. */ await p.context().close();
+  const m: P = await x.page({ viewport: { width: 390, height: 844 } }); await m.goto('/about'); await m.getByRole('button', { name: 'Open the menu' }).click(); const d = m.getByRole('dialog'); for (const n of ['Product', 'Templates', 'Who it is for', 'Learn', 'Company']) await d.locator('summary', { hasText: n }).first().waitFor(); if (!await d.getByRole('link', { name: 'MCP server' }).isVisible()) await d.locator('summary', { hasText: 'Product' }).click(); await d.getByRole('link', { name: 'MCP server' }).click(); await m.waitForURL('**/features/mcp'); await m.context().close();
+});
+test('the footer leads to every page of the website', async () => {
+  const p: P = await x.page(); await p.goto('/'); const l: string[] = await p.locator('footer a').evaluateAll((l: HTMLAnchorElement[]) => l.map((a) => a.getAttribute('href')!)); for (const q of [...ALL_PAGES, ...KINDS, ...LEGAL_PAGES.filter((k) => k.path !== '/creator-agreement')]) assert.ok(l.includes(q.path), q.path); await p.context().close();
+});
+test('the first screen has its title and no sign above it, and the logo has two shapes', async () => {
+  const p: P = await x.page(); await p.goto('/'); const first = p.locator('main section').first(); assert.equal(await p.locator('.flight').count(), 0); assert.equal(await first.locator('svg[aria-label*="Letterplate"], .flight-letter, .flight-plate').count(), 0); const h = await first.locator('h1').boundingBox(), above = await first.evaluate((s: Element) => { const top = s.querySelector('h1')!.getBoundingClientRect().top; return [...s.querySelectorAll('svg, img, video, [role=img]')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.bottom <= top && b.width > 24 && !e.closest('.paper'); }).length; }); assert.ok(h.y < 260, 'the title starts high'); assert.equal(above, 0, 'nothing stands above the title');
+  assert.equal(await p.locator('header a svg').first().locator('path').count(), 2); for (const l of await p.getByRole('link', { name: 'Start free' }).all()) assert.equal(await l.getAttribute('href'), '/signup'); await p.getByRole('link', { name: 'Start free' }).first().click(); await p.waitForURL(/\/signup$/); await p.getByRole('heading', { name: 'Create your account' }).waitFor(); await p.context().close();
+});
+test('the page with all templates: a row for each kind, and words, kinds and filters narrow it down', async () => {
+  const p: P = await x.page(); await p.goto('/templates'); for (const c of CATEGORIES) assert.equal(await p.getByRole('region', { name: c, exact: true }).getByRole('listitem').count(), TEMPLATE_META.filter((t) => t.category === c).length, c);
+  const found = p.getByRole('list', { name: 'Templates', exact: true }).getByRole('listitem'); await p.getByRole('group', { name: 'Kinds' }).getByRole('button', { name: /^Newsletter/ }).click(); await p.waitForFunction(() => document.querySelectorAll('ul[aria-label="Templates"] > li').length === 5); await p.getByRole('button', { name: 'Free only' }).click(); await p.waitForFunction(() => document.querySelectorAll('ul[aria-label="Templates"] > li').length === 3); assert.ok((await found.allInnerTexts()).every((t: string) => /Free$/.test(t.trim())));
+  await p.getByRole('searchbox').fill('zzzz'); await p.getByText('No design fits all of that.').waitFor(); await p.goto('/templates/newsletter'); await p.getByRole('link', { name: /Magazine Layout/ }).first().click(); await p.waitForURL('**/templates/magazine'); await p.context().close();
+});
+test('a creator sees what a sale brings, with the pointer and with the keys', async () => {
+  const p: P = await x.page(), says = () => p.locator('section[aria-labelledby="s-money"]').innerText(); await p.goto('/sell'); const s = p.getByRole('slider'); assert.equal(await s.count(), 2); assert.match(await says(), /\$15\.20/); await s.nth(1).focus(); for (let i = 0; i < 9; i++) await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => /\$152(?!\d)/.test(document.querySelector('section[aria-labelledby="s-money"]')!.textContent!)); await s.nth(0).focus(); await p.keyboard.press('Home'); await p.waitForFunction(() => /\$72(?!\d)/.test(document.querySelector('section[aria-labelledby="s-money"]')!.textContent!)); await p.context().close();
+});
+test('the press page gives real files: the sign, the logo and pictures', async () => {
+  const p: P = await x.page(); await p.goto('/press'); const l: string[] = await p.locator('main a[download]').evaluateAll((l: HTMLAnchorElement[]) => l.map((a) => a.getAttribute('href')!)); assert.ok(l.length >= 12, String(l.length)); for (const h of l) assert.ok(existsSync(join(root, 'public', h)), h); const d = await file(p, () => p.locator('main a[download][href$="letterplate-logo-white.png"]').click()); assert.equal(d.name, 'letterplate-logo-white.png'); assert.ok(png(d.data)![0] > 900); await p.getByRole('list', { name: 'Colors' }).getByRole('button').first().click(); assert.equal(await clip(p), '#FE370B'); await p.context().close();
+});
+test('the help center finds an answer by a word, and the answer leads on', async () => {
+  const p: P = await x.page(); await p.goto('/help'); await p.getByRole('searchbox', { name: 'Search the help center' }).fill('dark'); await p.getByRole('link', { name: /dark/i }).first().click(); await p.waitForURL('**/help/*'); assert.match(await p.locator('h1').innerText(), /dark/i); await p.locator('main a[href^="/help/"]').first().waitFor(); await p.context().close();
+});
+test('short addresses lead to the new pages', async () => {
+  for (const [a, b] of [['/mcp', '/features/mcp'], ['/figma', '/features/figma'], ['/guides', '/blog'], ['/logo', '/press'], ['/agencies', '/for/agencies'], ['/plans', '/pricing'], ['/whats-new', '/changelog']]) { const r = await fetch(x.base + a, { redirect: 'manual' }); assert.deepEqual([r.status, r.headers.get('location')?.replace(x.base, '')], [308, b], a); }
+});

@@ -1,0 +1,11 @@
+'use client';
+import { useId, useState } from 'react';
+import { money, shareOf } from '@/lib/market';
+/** What a sale brings: the price and the number of sales can be moved. It only multiplies, so it promises nothing. */
+export function Earn({ least, share }: { least: number; share: number }) {
+  const id = useId(), [price, setPrice] = useState(Math.max(1900, least)), [n, setN] = useState(1), pct = Math.round(share * 100), Row = ({ name, v, big }: { name: string; v: string; big?: boolean }) => <div className={`flex items-baseline justify-between gap-4 px-[var(--gut)] ${big ? 'py-7' : 'py-5'}`}><dt className={big ? 'site-h3' : 'site-p'}>{name}</dt><dd className={`tabular-nums ${big ? 'text-[clamp(2.25rem,4.4vw,3.5rem)] leading-none font-medium tracking-[-0.055em]' : 'text-[17px] font-medium'}`}>{v}</dd></div>;
+  return <div className="rail grid border-t border-line lg:grid-cols-2"><div className="grid content-center gap-10 cell !py-12 max-lg:border-b max-lg:border-line lg:border-r lg:border-line">
+    <div><label htmlFor={`${id}p`} className="flex items-baseline justify-between"><span className="site-h3">Price of the template</span><output className="text-[17px] font-medium tabular-nums">{money(price)}</output></label><input id={`${id}p`} type="range" className="slide mt-5 w-full" min={least} max={9900} step={100} value={price} onChange={(e) => setPrice(+e.target.value)} aria-valuetext={money(price)} /></div>
+    <div><label htmlFor={`${id}n`} className="flex items-baseline justify-between"><span className="site-h3">Number of sales</span><output className="text-[17px] font-medium tabular-nums">{n}</output></label><input id={`${id}n`} type="range" className="slide mt-5 w-full" min={1} max={100} value={n} onChange={(e) => setN(+e.target.value)} /></div><p className="site-p">This only multiplies. How often a template sells depends on the template.</p></div>
+    <dl className="flex flex-col justify-center divide-y divide-line" aria-live="polite"><Row name={n === 1 ? 'The buyer pays' : 'The buyers pay'} v={money(price * n)} /><Row name={`We keep ${100 - pct} percent`} v={money((price - shareOf(price, share)) * n)} /><Row name="You get" v={money(shareOf(price, share) * n)} big /></dl></div>;
+}

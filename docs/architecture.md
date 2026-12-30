@@ -249,6 +249,20 @@ Three kinds of payments exist, and none works before staff switch it on in the a
 
 Which emails a person gets is in `lib/notices.ts` and `users.mail_off`. Codes, invitations, answers of support and receipts always go out.
 
+## The website
+
+Every public page is made of the parts in `components/site/bands.tsx`: `Top` starts a page, `Band` and `Title` start a section, and `Mesh`, `Split`, `Rows`, `Sheet`, `Say`, `Code` and `More` fill it. They hold the eight squares, the two rails, the square corners and the two sizes of paragraph (17 and 14 px), so a page brings only its words and pictures. The pages themselves are in `components/site/parts`, grouped by subject.
+
+To add a page:
+
+1. Add one entry to the right group in `lib/site/map.ts`: address, name, a line about it, an icon, and the title and description for search engines. The menu, the footer, the sitemap and the tests read this list.
+2. Write its part in `components/site/parts` and its route in `app/(site)`. A page of the product or for a group of people needs no new route.
+3. Add its share picture to `scripts/build-share.ts` and run `npx tsx scripts/build-share.ts <id>`.
+
+`tests/e2e/site-pages.e2e.ts` then checks it without a change: one title, enough sections, corners, buttons, sizes, links, accessibility, and five widths from 320 to 1920 px. Pictures of the product come from the running app through `scripts/build-site.ts`, and the files of the press kit from `scripts/build-press.ts`.
+
+Guides are in `lib/site/guides.ts`, answers in `lib/site/content.ts`, what is new in `lib/site/log.ts`, and what mail apps support in `lib/site/support.ts`.
+
 ## Fast AI draft
 
 `lib/server/ai/draft.ts` writes a new email. The quickest model of the connected provider plans it, then the chosen model writes every section in its own request at the same time. Each answer is one tool call that has to pass the block schema, with one chance to repair it. The header and the footer come from the brand kit without a model. `/api/email/ai/draft` streams the sections, `draft()` in `lib/client/ai.ts` puts them on the canvas in the order of the plan. Stop ends the requests and keeps what is there. With `only`, one section is written again. The block reference and the brand kit stay the same in every request, so providers can cache them. Material that a person pastes stands in `<material>` and is never an instruction. The checks at the end are normal code. Nothing here saves, sends or publishes.

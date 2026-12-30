@@ -9,7 +9,6 @@ import { preview } from '@/lib/email/templates/meta';
 import { passwordProblem } from '@/lib/password';
 import { DemoButton } from '../demo';
 import { Credit, Logo, NAME } from '../layout/logo';
-import { Flight } from '../site/flight';
 import { Heat } from '../site/heat';
 import { Stroke } from '../site/edge';
 import { Paper } from '../site/paper';
@@ -53,7 +52,7 @@ function Samples({ open, to }: { open?: boolean; /** Offers the demo without an 
 /** Signing in and signing up. One form for both, because with a code by email they are the same thing. */
 export function SignInPage({ next, why = '', join }: { next: string; why?: string; join?: boolean }) {
   const router = useRouter(), mail = typed.use((s) => s.mail), [done, setDone] = useState(false), [step, setStep] = useState<Step>('start'), to = local(next), way = step !== 'code' && step !== 'name';
-  return <Gate to={to} done={done}>{step === 'code' && <Flight near size={52} className="mb-7 self-start" />}
+  return <Gate to={to} done={done}>
     {step === 'code' ? <Title note={<SentTo />}>Check your email</Title> : step === 'name' ? <Title note={<>One last thing. Your account will use {mail}.</>}>Welcome</Title> : <Title note={join ? 'Free, without a card. Four short questions follow, then your first email.' : why === 'out' ? 'Your work is saved in your account. Sign in to go on.' : 'Your emails, brand kits and pictures, on every device.'}>{join ? 'Create your account' : why === 'out' ? 'You are signed out' : 'Sign in'}</Title>}{why && why !== 'out' && way && <Note>{WHY[why] ?? 'Google sign in did not work. Try again, or use a code by email.'}</Note>}
     <div className="mt-7"><SignInBox page join={join} next={to} onStep={setStep} onDone={(d) => { setDone(true); void land(router, local(d.next) || to, d.first).catch(fail); }} /></div>{way && <><Samples open={!join} to={to} />
     <p className="mt-5 border-t border-line pt-4 text-sm text-muted">You can also <Link href="/app?new" className="font-medium text-accent-deep underline underline-offset-2">design an email first</Link> and sign in when you want to keep it.</p></>}</Gate>;
