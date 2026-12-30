@@ -15,9 +15,9 @@
   --color-accent-soft: #40201a; --color-accent-deep: #ff8a68; --color-bad: #ff8d80; --color-ok-deep: #4fd3a2; --color-warn: #f0b04c;
   --shadow-pop: 0 0 0 1px rgb(255 255 255 / .09), 0 18px 40px -8px rgb(0 0 0 / .6); --shadow-chip: 0 0 0 1px rgb(255 255 255 / .1), 0 1px 2px rgb(0 0 0 / .4);
 }
-:root[data-theme='dark'] :is(.menu, dialog) { --color-canvas: #222327; --color-raised: #292a2f; --color-subtle: #303137; --color-line: #3a3b42; background-color: var(--color-canvas); }
+:root[data-theme='dark'] :is(.menu, dialog):not(.site *) { --color-canvas: #222327; --color-raised: #292a2f; --color-subtle: #303137; --color-line: #3a3b42; background-color: var(--color-canvas); }
 /* The chosen part of a switch has to stand out from the dark track it lies in. */
-:root[data-theme='dark'] [role='radio'][aria-checked='true'] { background-color: #3b3c43; }
+:root[data-theme='dark'] [role='radio'][aria-checked='true']:not(.site *) { background-color: #3b3c43; }
 :root[data-theme='dark'] { --check-a: #2c2d32; --check-b: #232428; }
 @layer base {
   html { color-scheme: light; -webkit-text-size-adjust: 100%; } html[data-theme='dark'] { color-scheme: dark; }
