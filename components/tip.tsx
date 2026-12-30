@@ -11,7 +11,7 @@ export function split(x: string) { const m = KEY.exec(x); return { text: m ? m[1
 /** Only the words a person can see. A name that is kept for screen readers alone is one pixel wide, so it does not count. */
 const seen = (el: HTMLElement) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l: string[] = []; while (w.nextNode()) { const r = w.currentNode.parentElement!.getBoundingClientRect(); if (r.width > 2 && r.height > 2) l.push(w.currentNode.nodeValue ?? ''); } return l.join('').trim(); };
 /** Moves the title out of the reach of the browser. A control without any other name keeps it as its name. */
-function claim(el: HTMLElement) { const t = el.getAttribute('title'); if (t === null) return; el.removeAttribute('title'); if (!t) return; el.dataset.tip = t; if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && !(el.textContent ?? '').trim() && /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) el.setAttribute('aria-label', split(t).text); }
+function claim(el: HTMLElement) { const t = el.getAttribute('title'); if (t === null) return; el.removeAttribute('title'); if (!t) return; el.dataset.tip = t; if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && /* A field with a label has its name already. */ !(el as HTMLInputElement).labels?.length && !(el.textContent ?? '').trim() && /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) el.setAttribute('aria-label', split(t).text); }
 export function Tip() {
   const [at, setAt] = useState<{ text: string; keys: string; r: DOMRect; host: Element } | null>(null), box = useRef<HTMLDivElement>(null), [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
