@@ -93,3 +93,5 @@ html:has(.site) { color-scheme: dark; background: #0c0c0c; } body:has(.site) { b
 .lens-plain { clip-path: circle(20% at var(--x) var(--y)); }
 .lens-knob { position: absolute; left: var(--x); top: var(--y); width: 40%; max-width: 300px; min-width: 144px; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; cursor: grab; touch-action: pan-y; } .lens-knob:active { cursor: grabbing; } .lens-knob:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .tour-list { scrollbar-width: none; }
+/* Less motion: everything is there at once, without waiting for its turn. */
+@media (prefers-reduced-motion: reduce) { .rise, .rise-win, .check > span:first-child { animation: none; } }
