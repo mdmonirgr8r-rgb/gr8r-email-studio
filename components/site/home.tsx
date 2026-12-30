@@ -9,7 +9,8 @@ import { I } from '../ui';
 import { Logo } from '../layout/logo';
 import { wrap } from './frame';
 import { count, Paper, type Cell } from './paper';
-import { Post } from './post';
+import { Flight } from './flight';
+import { Heat } from './heat';
 import { Lens } from './lens';
 import { Tour } from './tour';
 import { Ask, type Idea } from './ask';
@@ -26,10 +27,10 @@ const Title = ({ id, a, b, middle, children }: { id: string; a: string; b: strin
 const pen = <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden><path d="M5 3l14 8.2-6.2 1.6L9.6 19 5 3z" fill="#fe370b" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>;
 const by = (id: string) => TEMPLATE_META.find((t) => t.id === id)!;
 
-/* 1. Mail that arrives, the promise, and the editor at work under it. The film stands half on the plain paper and half on the dots. */
-export const Hero = ({ title, lead }: { title: string; lead: string }) => <section className="relative isolate overflow-clip"><Paper cells={[['fine', -5, 1], ['hatch', -5, 0], ['fine', 4, 0], ['lit', 3, 1], ['hatch', 4, 2], ['fine', -4, 3]]} /><Post />
-  <div className={`${wrap} pt-[calc(var(--c)+20px)] text-center sm:pt-24`}><h1 data-quiet className="site-h1 rise mx-auto w-fit max-w-[19ch]">{title}</h1><p data-quiet className="site-lead rise mx-auto mt-6 w-fit" style={{ '--n': 1 } as CSSProperties}>{lead}</p><div data-quiet className="rise mx-auto mt-9 flex w-fit flex-wrap items-center justify-center gap-3" style={{ '--n': 2 } as CSSProperties}><Link href="/app?new" className="btn btn-dark">Start free</Link><Link href="/templates" className="btn btn-line">See all templates</Link></div></div>
-  <div className="node relative mt-20 sm:mt-28"><div className="rail relative px-3 pb-12 sm:px-[calc(var(--c)/2)] sm:pb-20"><div className="dots absolute inset-x-0 top-[34%] bottom-0 -z-[2] border-t border-line bg-canvas" aria-hidden /><div className="rise-win -mt-9 pt-9" data-quiet><Edge label="620 px on a desktop, 375 px on a phone"><Film src="/site/editor" poster="/site/editor-film.webp" label="The editor: a headline is typed on the desktop and changes on the phone at the same time, and an arrow key moves the button up" className="block w-full max-sm:h-[380px] max-sm:object-cover max-sm:object-[52%_0] max-sm:bg-[position:52%_0] sm:h-auto" /></Edge></div></div></div></section>;
+/* 1. One letter that arrives, the promise, and the editor at work under it. The board warms up where the pointer goes. The film stands half on the plain paper and half on the dots. */
+export const Hero = ({ title, lead }: { title: string; lead: string }) => <section className="relative isolate overflow-clip"><Paper cells={[['fine', -5, 1], ['hatch', -5, 0], ['fine', 4, 0], ['lit', 3, 1], ['hatch', 4, 2], ['fine', -4, 3]]} /><Heat />
+  <div className={`${wrap} pt-14 text-center sm:pt-20`}><Flight className="mb-8" /><h1 className="site-h1 rise mx-auto w-fit max-w-[19ch]">{title}</h1><p className="site-lead rise mx-auto mt-6 w-fit" style={{ '--n': 1 } as CSSProperties}>{lead}</p><div className="rise mx-auto mt-9 flex w-fit flex-wrap items-center justify-center gap-3" style={{ '--n': 2 } as CSSProperties}><Link href="/signup" className="btn btn-dark">Start free</Link><Link href="/templates" className="btn btn-line">See all templates</Link></div></div>
+  <div className="node relative mt-20 sm:mt-28"><div className="rail relative px-3 pb-12 sm:px-[calc(var(--c)/2)] sm:pb-20"><div className="dots absolute inset-x-0 top-[34%] bottom-0 -z-[2] border-t border-line bg-canvas" aria-hidden /><div className="rise-win -mt-9 pt-9"><Edge label="620 px on a desktop, 375 px on a phone"><Film src="/site/editor" poster="/site/editor-film.webp" label="The editor: a headline is typed on the desktop and changes on the phone at the same time, and an arrow key moves the button up" className="block w-full max-sm:h-[380px] max-sm:object-cover max-sm:object-[52%_0] max-sm:bg-[position:52%_0] sm:h-auto" /></Edge></div></div></div></section>;
 
 /** What comes from a website, the way it looks there: the sign, the font, the colors, a picture and the social pages. */
 const social = (name: string, background: string) => <span key={name} className="grid h-full w-full place-items-center" style={{ background }}><img src={`/email/social/${name}-light.png`} alt="" width={24} height={24} loading="lazy" /></span>;

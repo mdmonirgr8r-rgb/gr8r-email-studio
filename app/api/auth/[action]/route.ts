@@ -8,9 +8,13 @@ import { demoAccount, GUESTS, isDemoPassword, testStage } from '@/lib/server/tes
 import { withFiles } from '@/lib/server/files';
 import { canVerify } from '@/lib/server/mail';
 import { shared } from '@/lib/server/rate';
-import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, resetPassword, safeNext, sendReset, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
+import { arrive, finish, firstOf, googleBack, googleStart, moveAddress, openReset, resetPassword, safeNext, sendReset, sendSignIn, useCode, useLink, ways } from '@/lib/server/signin';
 import { LONG, passwordProblem, SHORT } from '@/lib/password';
 import { legalVersion } from '@/lib/server/content';
+import { PEOPLE_WORD, personOf, startPerson } from '@/lib/server/people';
+import { JOBS, SIZES } from '@/lib/about';
+import { SENDS } from '@/lib/email/first-use';
+import { PLATFORMS } from '@/lib/email/tags';
 type C = { params: Promise<{ action: string }> };
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address')), password = z.string().min(SHORT, `Use at least ${SHORT} characters`).max(LONG), code = z.string().trim().regex(/^\d{6}$/, 'The code has six digits'), id = z.uuid(), name = z.string().trim().min(1, 'Enter your name').max(80);
 /** A new password has to follow the rules that the form shows. */
@@ -40,13 +44,14 @@ export const POST = route<C>(async (req, { params }) => {
     case 'link': { const b = await body(req, z.object({ token: z.string().min(20).max(100) })); await shared(`enter:${ip(req)}`, 40, 900); const r = await useLink(b.token); return json(await arrive({ email: r.email, next: r.next })); }
     /* Forgot password: a code to the address, then the new password together with that code or with the link of the email. */
     case 'forgot': { const b = await body(req, z.object({ email, next: z.string().max(600).optional() })); if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); return json(await sendReset(req, b.email, safeNext(b.next))); }
+    case 'reset-code': { const b = await body(req, z.object({ id, code })); await shared(`enter:${ip(req)}`, 40, 900); return json(await openReset(b.id, b.code)); }
     case 'reset': { const b = await body(req, z.union([z.object({ id, code, password }), z.object({ token: z.string().min(20).max(100), password })])); await shared(`enter:${ip(req)}`, 40, 900); return json(await resetPassword(b, b.password)); }
     case 'finish': { const b = await body(req, z.object({ name, consent: z.literal(true, 'Agree to the Terms and the Privacy policy to go on') })); return json(await finish(b.name, await legalVersion()), { status: 201 }); }
     /* The way in while neither codes nor Google are connected. It closes by itself as soon as one of them is, before it looks at the address, so nobody can use it to find out who has an account. Only the tests on a local server may keep it open, never a deployment. */
     case 'register': {
       limit(`reg:${ip(req)}`, 10, 3600e3); if (!ways().password && !(process.env.GR8R_QA === '1' && !process.env.VERCEL_ENV)) throw new HttpError(403, 'New accounts start with your email address. No password is needed.', 'passwordless');
       if (storageMode() === 'demo') throw new HttpError(503, NO_STORAGE, 'storage'); // An account made here would vanish.
-      if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name, consent: z.literal(true).optional() })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
+      if (!(await site()).flags.signups) throw new HttpError(403, 'New accounts are closed at the moment.', 'closed'); const b = await body(req, z.object({ email, password, name, consent: z.literal(true).optional() })); if (b.email.endsWith(GUESTS) || b.email.endsWith('.gr8r.invalid')) throw new HttpError(400, 'Enter a valid email address.', 'invalid'); if (b.email === demoAccount()?.email || personOf(b.email)) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
       strong(b.password, b); const [u] = await q<User>(`insert into users (email,name,pass) values ($1,$2,$3) on conflict (email) do nothing returning ${userCols()}`, [b.email, b.name, await hashPassword(b.password)]);
       if (!u) throw new HttpError(409, 'That did not work. If you have an account with this address, sign in instead.', 'exists');
       if (b.consent) await q('update users set consented_at = now(), consent_version = $2 where id = $1', [u.id, await legalVersion()]); await startSession(u.id); return json({ user: publicUser(entitle(u)) }, { status: 201 });
@@ -54,6 +59,7 @@ export const POST = route<C>(async (req, { params }) => {
     case 'login': {
       const b = await body(req, z.object({ email, password: z.string().max(200) }));
       limit(`login:${ip(req)}:${b.email}`, 8, 600e3);
+      const person = personOf(b.email); if (person && b.password === PEOPLE_WORD) return json({ user: publicUser(await startPerson(person)) });
       const demo = demoAccount(); // Made on its first sign in, so nothing has to open the database from outside.
       if (demo && b.email === demo.email && isDemoPassword(b.password)) await putDemo();
       const [u] = await q<User & { pass: string | null }>(`select ${userCols()},pass from users where email = $1`, [b.email]);
@@ -76,6 +82,8 @@ export const POST = route<C>(async (req, { params }) => {
     /* A small square picture, made in the browser. */
     case 'picture': { const u = await requireReal(), b = await body(req, z.object({ picture: z.string().max(60_000, 'Use a smaller picture').regex(/^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/, 'Use a PNG, JPG or WebP picture').nullable() })); await q('update users set avatar = $2 where id = $1', [u.id, b.picture]); return json({ user: publicUser((await realUser())!) }); }
     case 'mails': { const u = await requireReal(), b = await body(req, z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) })); const [n] = await q<User>(`update users set mail_off = $2 where id = $1 returning ${userCols()}`, [u.id, [...new Set(b.off)]]); return json({ user: publicUser(entitle(n)) }); }
+    /* The answers from the start. One can come alone, and null takes it back. */
+    case 'about': { const u = await requireReal(), { name: called, ...b } = await body(req, z.object({ name: name.optional(), job: z.enum(JOBS.map((j) => j[0])).nullable().optional(), size: z.enum(SIZES.map((j) => j[0])).nullable().optional(), company: z.string().trim().max(80).optional(), sends: z.enum(SENDS.map((s) => s.id)).nullable().optional(), platform: z.enum(PLATFORMS).nullable().optional(), step: z.number().int().min(0).max(9).optional(), done: z.literal(true).optional() })); const more = { ...b, ...(b.done ? { done: new Date().toISOString() } : {}) }, [n] = await q<User>(`update users set about = about || $2::jsonb, name = coalesce($3, name) where id = $1 returning ${userCols()}`, [u.id, JSON.stringify(more), called ?? null]); return json({ user: publicUser(entitle(n)) }); }
     case 'profile': { const u = await requireReal(), b = await body(req, z.object({ name })); const [n] = await q<User>(`update users set name = $2 where id = $1 returning ${userCols()}`, [u.id, b.name]); return json({ user: publicUser(entitle(n)) }); }
     /* Marks the signed in account as the owner's test account. Only a server on this computer answers. */
     case 'test-pro': {

@@ -27,11 +27,13 @@ Email Studio has its own Vercel project, database, storage and keys. **Never cop
 
 ## Legal texts
 
-`/terms`, `/privacy`, `/refunds` and `/cookies` show a first draft from `lib/site/legal-drafts.ts`, with the words "Draft, not in force yet". A super admin edits each one at `/admin/website`, Legal. A text can only be made final when no place marked OWNER TO DECIDE is left, and nothing is sold before Terms, Privacy and Refunds are final. When the software starts to keep something new, or uses another service, change the drafts too.
+`/terms`, `/privacy`, `/refunds`, `/cookies`, `/template-license` and `/creator-agreement` show a full draft from `lib/site/legal-drafts.ts`, with the words "Draft, not in force yet". A super admin edits each one at `/admin/website`, Legal. A text can only be made final when no place marked OWNER TO DECIDE is left, and nothing is sold before Terms, Privacy and Refunds are final. The numbers in them, such as 14 days for a refund, are suggestions. They are listed under `PROPOSED` in the same file, and the owner confirms each one. When the software starts to keep something new, or uses another service, change the drafts too.
 
 ## Demo without an account
 
 With `GR8R_STAGE=staging` a Preview shows **Open demo**. One click opens a Pro account without an email or a password, and each visitor gets their own. It answers 404 in production and wherever live Stripe keys are set.
+
+With a database, the sign in page of such a site also lists four sample accounts, one for each right in a team. Their password is printed on the page. They are defined in `lib/server/people.ts`, and each sign in opens a new workspace.
 
 The same setting lets a Preview run without `DATABASE_URL`. Work is then kept in the memory of the server and shared between servers through Vercel's Runtime Cache for up to a day. Every page says that it can disappear, and nobody can register. Set `DATABASE_URL` and the demo stays, with work that lasts.
 

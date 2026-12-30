@@ -37,6 +37,11 @@
   /* A filled button keeps its fill while its panel is open, or its white label would vanish. */
   .btn-dark[aria-pressed='true'], .btn-dark[aria-expanded='true'] { @apply bg-accent-press text-white; }
   .field { @apply h-9 w-full rounded-md border border-line bg-canvas px-3 text-sm placeholder:text-muted hover:border-line-strong; transition: border-color 120ms; } .field:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; } textarea.field { height: auto; padding-block: 8px; }
+  /* Six cells for a code. The field lies over them and is invisible itself, so typing, pasting and the suggestion of a phone all work. */
+  .digits { position: relative; } .digits > input { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0 0 0 1ch; border: 0; background: none; outline: none; color: transparent; caret-color: transparent; font-size: 16px; } .digits > input::selection { background: none; color: transparent; } .digits > input:autofill { -webkit-text-fill-color: transparent; transition: background-color 99999s; }
+  .digits > span { display: grid; grid-template-columns: repeat(3, 1fr) 14px repeat(3, 1fr); gap: 6px; } .digits i { display: grid; place-items: center; height: 58px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-raised); font: 500 24px/1 var(--font-sans); font-variant-numeric: tabular-nums; transition: border-color 140ms; } .digits i:nth-child(4) { grid-column: 5; }
+  .digits i[data-at] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); } .digits i[data-at]:empty::after { content: ''; width: 2px; height: 24px; background: currentColor; animation: caret 1.1s steps(2, jump-none) infinite; } @keyframes caret { from { opacity: 1; } to { opacity: 0; } }
+  .digits[data-bad] { animation: shake 380ms ease-out; } .digits[data-bad] i { border-color: var(--color-bad); } @keyframes shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } } @media (prefers-reduced-motion: reduce) { .digits[data-bad], .digits i[data-at]:empty::after { animation: none; } }
   .label { @apply mb-1.5 block text-xs font-medium; } .hint { @apply text-xs text-muted; }
   .card { @apply rounded-lg border border-line bg-canvas; }
   .btn-danger { @apply bg-[#c42b1c] text-white hover:bg-[#a32316]; }

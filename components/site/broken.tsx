@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import { Logo, NAME } from '../layout/logo';
+import './site.css';
+/** The page that shows when another one failed. It loads nothing and asks the server for nothing. */
+export const Broken = ({ code, again }: { code?: string; again: () => void }) => <div className="site bare flex min-h-dvh flex-col px-5 sm:px-8"><header className="py-5"><Link href="/?site=1" aria-label={`${NAME}, start page`} className="inline-flex items-center gap-2.5"><Logo size={28} /><span className="text-base font-medium tracking-[-0.03em]">{NAME}</span></Link></header>
+  <main id="main" className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center py-10"><h1 className="site-h1 small">This page did not open</h1><p className="site-lead mt-5">The fault is on our side. Your saved work is not touched. Try it again, and write to us if it stays.</p><div className="mt-8 flex flex-wrap gap-3"><button className="btn btn-dark" onClick={again}>Try again</button><a href="/app" className="btn btn-line">Open the app</a></div>{code && <p className="mt-8 text-sm text-muted">If you write to us, add this number: {code}. <Link href="/contact" className="text-ink underline underline-offset-2">Contact</Link></p>}</main></div>;

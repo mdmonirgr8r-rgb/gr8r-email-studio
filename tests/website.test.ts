@@ -9,7 +9,7 @@ import { FIXES } from '../lib/email/fix';
 import { templateById } from '../lib/email/templates';
 import { CATEGORIES, TEMPLATE_META } from '../lib/email/templates/meta';
 import { CODE, FORMATS, SAMPLES } from '../lib/site/code';
-import { MAKER, NAME } from '../components/layout/logo';
+import { LETTER, MAKER, NAME, PLATE } from '../components/layout/logo';
 import { APPS } from '../components/site/apps';
 import { simulate } from '../lib/email/simulate';
 import { FEATURES, OVERVIEW } from '../lib/site/content';
@@ -37,7 +37,7 @@ test('what the home page says about the product is what the product does', () =>
 const sources = (dir: string): string[] => readdirSync(join(root, dir), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(tsx?|css|html|js|json)$/.test(f.name)).map((f) => join(f.parentPath, f.name));
 test('the product has one name everywhere, and the studio behind it is named as the maker', () => {
   assert.equal(NAME, 'Letterplate'); assert.equal(MAKER, 'Gr8r Studio'); const old = ['app', 'components', 'lib', 'plugins', 'scripts'].flatMap(sources).filter((f) => /Gr8r Email|Email Studio/.test(readFileSync(f, 'utf8'))); assert.deepEqual(old, [], 'the old name'); for (const f of ['components/site/frame.tsx', 'components/auth/page.tsx', 'components/layout/shell.tsx', 'components/email/viewer.tsx']) assert.match(read(f), /<Credit/, f);
-  const path = /M7\.700[^"]+/.exec(read('components/layout/logo.tsx'))![0]; assert.ok(read('public/icon.svg').includes(path), 'the icon of the tab is the same sign'); assert.ok(read('scripts/build-share.ts').includes(path), 'and so is the one on the share pictures');
+  for (const path of [PLATE, LETTER]) { assert.ok(read('public/icon.svg').includes(path), 'the icon of the tab is the same sign'); assert.ok(read('scripts/build-share.ts').includes(path), 'and so is the one on the share pictures'); }
 });
 test('every part of the product tour has four things to say', () => { assert.equal(OVERVIEW.length, 4); for (const f of FEATURES) { assert.equal(f.points.length, 3, f.id); assert.ok(f.title && f.text && existsSync(join(root, `public/site/${f.picture}.webp`)), f.id); } });
 test('what the website says about a mail app is what the simulation does to an email', () => {
