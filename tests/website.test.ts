@@ -15,6 +15,6 @@ test('the code on the website is what the export writes', async () => {
 });
 test('the website offers exactly the formats that the export has', () => assert.deepEqual(FORMATS.map((f) => f[0]).sort(), [...MADE].sort()));
 test('every template on the home page exists, with its picture', () => {
-  const t = readFileSync(join(root, 'components/site/home.tsx'), 'utf8'), ids = [...t.slice(t.indexOf('export const SIX')).split('export const Rail')[0].matchAll(/'([a-z]+(?:-[a-z]+)+|magazine)'(?=[,\]])/g)].map((m) => m[1]).filter((x) => !/^s-/.test(x)); assert.equal(ids.length, 6, String(ids)); ids.push('new-feature', 'new-feature-m');
-  for (const id of ids) { assert.ok(TEMPLATE_META.some((m) => m.id === id.replace(/-m$/, '')), id); assert.ok(existsSync(join(root, `public/email/previews/${id}.webp`)), id); } assert.equal(new Set(ids).size, ids.length, 'no design twice');
+  const t = readFileSync(join(root, 'components/site/home.tsx'), 'utf8'), ids = [...t.slice(t.indexOf('export const SIX')).split('export const Prompt')[0].matchAll(/'([a-z]+(?:-[a-z]+)+|magazine)'(?=[,\]])/g)].map((m) => m[1]).filter((x) => !/^s-/.test(x)); assert.ok(ids.length >= 20, String(ids.length));
+  for (const id of ids) { assert.ok(TEMPLATE_META.some((m) => m.id === id), id); assert.ok(existsSync(join(root, `public/email/previews/${id}.webp`)), id); } assert.equal(new Set(ids).size, ids.length, 'no design twice');
 });

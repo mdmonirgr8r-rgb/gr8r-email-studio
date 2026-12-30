@@ -1,15 +1,11 @@
 'use client';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { I } from '../ui';
-/** A silent film with chapters. It plays only while somebody can see it, and never by itself for people who asked for less motion. The button stops it at any time, and a chapter jumps to its part. `src` is the address without its ending. */
-export function Film({ src, poster, label, chapters, children }: { src: string; poster: string; label: string; chapters: [start: number, title: string, text: string][]; children: ReactNode }) {
-  const v = useRef<HTMLVideoElement>(null), stopped = useRef(false), row = useRef<HTMLOListElement>(null), [on, setOn] = useState(false), [at, setAt] = useState(0);
+/** A silent film. It plays only while somebody can see it, and never by itself for people who asked for less motion. The button stops it at any time. */
+/** `src` is the address without its ending. */
+export function Film({ src, poster, label }: { src: string; poster: string; label: string }) {
+  const v = useRef<HTMLVideoElement>(null), stopped = useRef(false), [on, setOn] = useState(false);
   useEffect(() => { const el = v.current; if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) el.pause(); else if (!stopped.current) void el.play().catch(() => undefined); }, { threshold: .35 }); o.observe(el); return () => o.disconnect(); }, []);
-  /* The lines are drawn without React, once for each frame while the film runs. */
-  const draw = () => { const el = v.current, r = row.current; if (!el || !r) return; const t = el.currentTime, end = el.duration || 11; let now = 0; chapters.forEach(([from], i) => { const to = chapters[i + 1]?.[0] ?? end; if (t >= from - .05) now = i; (r.children[i].firstElementChild as HTMLElement).style.setProperty('--done', String(Math.min(1, Math.max(0, (t - from) / (to - from))))); }); setAt(now); };
-  useEffect(() => { if (!on) return; let id = 0; const tick = () => { draw(); id = requestAnimationFrame(tick); }; tick(); return () => cancelAnimationFrame(id); }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
-  const play = () => void v.current!.play().catch(() => undefined);
-  return <><div className="relative"><video ref={v} poster={poster} width={1440} height={900} muted loop playsInline preload="none" aria-label={label} onPlay={() => setOn(true)} onPause={() => setOn(false)} onSeeked={draw} className="block w-full rounded-[14px] max-sm:aspect-[7/8] max-sm:object-cover max-sm:object-[41%_0] sm:rounded-[20px]" style={{ height: 'auto' }}><source src={`${src}.webm`} type="video/webm" /><source src={`${src}.mp4`} type="video/mp4" /></video>
-      <button className="btn absolute right-3 bottom-3 !h-11 !w-11 bg-[rgb(12_12_13/.82)] !p-0 text-white hover:bg-black sm:right-5 sm:bottom-5" aria-label={on ? 'Stop the film' : 'Play the film'} onClick={() => { stopped.current = on; if (on) v.current!.pause(); else play(); }}><I n={on ? 'stop' : 'play'} size={18} /></button></div>
-    <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_2.1fr] lg:gap-14">{children}<ol ref={row} className="grid content-start gap-6 sm:grid-cols-3">{chapters.map(([from, title, text], i) => <li key={title}><button type="button" className="chapter" aria-current={i === at ? 'true' : undefined} style={{ '--done': 0 } as CSSProperties} onClick={() => { const el = v.current!, go = () => { el.currentTime = from + .01; stopped.current = false; play(); }; if (el.readyState) go(); else { el.addEventListener('loadedmetadata', go, { once: true }); el.load(); } }}><b className="block text-[17px] font-medium">{title}</b><span className="mt-1 block text-[15px] leading-6 text-muted">{text}</span></button></li>)}</ol></div></>;
+  return <div className="relative"><video ref={v} poster={poster} width={1440} height={900} muted loop playsInline preload="none" aria-label={label} onPlay={() => setOn(true)} onPause={() => setOn(false)} className="block w-full rounded-[2px]" style={{ height: 'auto' }}><source src={`${src}.webm`} type="video/webm" /><source src={`${src}.mp4`} type="video/mp4" /></video>
+    <button className="btn btn-dark absolute right-3 bottom-3 !h-11 !w-11 !p-0" aria-label={on ? 'Stop the film' : 'Play the film'} onClick={() => { const el = v.current!; stopped.current = on; if (on) el.pause(); else void el.play().catch(() => undefined); }}><I n={on ? 'stop' : 'play'} size={18} /></button></div>;
 }

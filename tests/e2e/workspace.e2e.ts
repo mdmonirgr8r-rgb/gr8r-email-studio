@@ -35,7 +35,7 @@ test('home: search, order and list view', async () => {
 });
 test('theme: light by default, dark everywhere when chosen, and kept', async () => {
   const { p, a } = await signed({ colorScheme: 'dark' }), d = await make(a, { template: 'invoice' }); await p.goto('/app'); const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor); assert.equal(await bg(), 'rgb(255, 255, 255)'); await p.getByRole('button', { name: 'Use the dark theme' }).click(); assert.equal(await bg(), 'rgb(25, 26, 29)');
-  for (const u of ['/', '/emails', '/templates', '/collections', '/brand', '/assets', '/campaigns', '/audience', '/sending', '/delivery', '/connections', '/ai', '/account', '/pro']) { await p.goto(u); /* These two belong to the website, which is always dark. */ assert.equal(await bg(), ['/templates', '/pro'].includes(u) ? 'rgb(21, 21, 23)' : 'rgb(25, 26, 29)', u); await axe(p, `dark ${u}`); }
+  for (const u of ['/', '/emails', '/templates', '/collections', '/brand', '/assets', '/campaigns', '/audience', '/sending', '/delivery', '/connections', '/ai', '/account', '/pro']) { await p.goto(u); /* These two belong to the website, which is always black. */ assert.equal(await bg(), ['/templates', '/pro'].includes(u) ? 'rgb(12, 12, 12)' : 'rgb(25, 26, 29)', u); await axe(p, `dark ${u}`); }
   await p.goto(`/editor/${d.id}`); await p.locator('.em-app[data-ed="dark"]').waitFor(); assert.equal((await a(`email/designs/${d.id}`)).data.design.rev, d.rev, 'the email does not change'); await p.context().close();
 });
 test('campaign pages: audience is read from the platform, and old addresses lead to the new pages', async () => {
